@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "storeName": "Savano Store",
-  "updatedAt": "2026-11-30T23:22:53.125Z",
+  "updatedAt": "2026-11-30T23:41:39.196Z",
   "apps": [
     {
       "packageId": "app.vocabulando",
@@ -55,17 +55,17 @@
       "description": "Baixe vídeos e áudios de TikTok, Twitter/X e YouTube direto no aparelho com seleção de qualidade, histórico local e modo anônimo.",
       "category": "Utilidades",
       "iconUrl": "https://raw.githubusercontent.com/SAVANOo/media-box/main/assets/icon.png",
-      "versionName": "0.2.3",
-      "versionCode": 104,
+      "versionName": "0.3.0",
+      "versionCode": 105,
       "abi": "arm64-v8a",
-      "apkUrl": "https://github.com/SAVANOo/media-box/releases/download/v0.2.3/media-box-v0.2.3-arm64-v8a.apk",
-      "sizeBytes": 70024268,
-      "sha256": "ec7e5c3cd67c612e14f76fa64d4aef50e18133260cb802db6b9d7731ccbfa61a",
+      "apkUrl": "https://github.com/SAVANOo/media-box/releases/download/v0.3.0/media-box-v0.3.0-arm64-v8a.apk",
+      "sizeBytes": 70046368,
+      "sha256": "5c30090eec39da77c44a99262f7e9b0fe2bcfd9028defcf8afa21df57af8540a",
       "signerSha256": "14e2b08f882e679fadb9b5041bae98f45272321e9a4aadea67233108d6df9cf9",
-      "releasedAt": "2026-11-30T23:19:10Z",
+      "releasedAt": "2026-11-30T23:39:40Z",
       "minSdkVersion": 24,
       "changelog": [
-        "Modais de confirmação/aviso seguindo o design system escuro do Media Box,Corrige Abrir/Compartilhar para arquivos salvos em Download/MediaBox (content://),Inclui copiar diagnóstico (MB-19) e otimização de download sem getInfo duplicado"
+        "Novo botão Direto para baixar na melhor qualidade sem esperar a busca de formatos,Telemetria remota opcional (opt-in HTTPS) com fila offline no SQLite e receptor local,Modais escuros seguindo o design system e Abrir/Compartilhar nativo para Download/MediaBox"
       ]
     }
   ]
