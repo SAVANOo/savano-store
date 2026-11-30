@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { mergeManifestIntoCatalog } from '../scripts/publish-release.mjs';
 import { signCatalogContent, verifyCatalogContent } from '../scripts/sign-catalog.mjs';
+import { sanitizeHttpsUrl } from '../site.js';
 
 test('catalog/catalog.json possui entradas válidas para Vocabulando e Savano Cine', () => {
   const catalogPath = path.resolve('catalog/catalog.json');
@@ -113,4 +114,21 @@ test('signCatalogContent e verifyCatalogContent validam assinatura RSA-SHA256 e 
 
   assert.equal(verifyCatalogContent(payload, signature, publicKey), true);
   assert.equal(verifyCatalogContent(`${payload} `, signature, publicKey), false);
+});
+
+test('landing page index.html e site.js seguem CSP estrita, sem innerHTML e validam URLs HTTPS', () => {
+  const html = fs.readFileSync(path.resolve('index.html'), 'utf8');
+  const js = fs.readFileSync(path.resolve('site.js'), 'utf8');
+
+  assert.match(html, /Content-Security-Policy/);
+  assert.match(html, /script-src 'self'/);
+  assert.doesNotMatch(js, /innerHTML/);
+
+  assert.equal(
+    sanitizeHttpsUrl('https://github.com/SAVANOo/savano-store/releases/download/v1.0.0/app.apk'),
+    'https://github.com/SAVANOo/savano-store/releases/download/v1.0.0/app.apk'
+  );
+  assert.equal(sanitizeHttpsUrl('http://github.com/evil.apk'), null);
+  assert.equal(sanitizeHttpsUrl('javascript:alert(1)'), null);
+  assert.equal(sanitizeHttpsUrl('https://evil-domain.example/app.apk'), null);
 });
