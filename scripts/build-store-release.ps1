@@ -71,4 +71,15 @@ if ($Publish) {
     & $gh release upload $tag $apkDest $manifestPath --repo SAVANOo/savano-store --clobber
   }
   node scripts/publish-release.mjs --manifest $manifestPath --release-base-url "https://github.com/SAVANOo/savano-store/releases/download/$tag" --apk $apkDest --catalog catalog/catalog.json
+
+  # Atualiza automaticamente a versao e o link do APK na landing page (index.html)
+  $indexPath = Join-Path $projectRoot 'index.html'
+  if (Test-Path $indexPath) {
+    $html = [System.IO.File]::ReadAllText($indexPath)
+    $apkUrl = "https://github.com/SAVANOo/savano-store/releases/download/$tag/$apkName"
+    $html = $html -replace 'https://github\.com/SAVANOo/savano-store/releases/download/v[^"]+\.apk', $apkUrl
+    $html = $html -replace '(<span class="dot"></span>\s*)v[0-9]+\.[0-9]+\.[0-9]+', "`${1}$tag"
+    [System.IO.File]::WriteAllText($indexPath, $html, [System.Text.UTF8Encoding]::new($false))
+    Write-Host "✅ index.html atualizado para $tag ($apkUrl)" -ForegroundColor Green
+  }
 }

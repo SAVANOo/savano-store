@@ -38,3 +38,7 @@ node scripts/publish-release.mjs \
 ```
 
 4. Faça commit e push do `catalog/catalog.json` para o repositório/GitHub Pages configurado na aba **Atualizações / Config** da Savano Store.
+
+## Atualizando a própria Savano Store
+
+Ao gerar uma nova versão da Savano Store com `scripts/build-store-release.ps1 -Publish`, o script já atualiza automaticamente o `catalog/catalog.json` **e** o link/versão da landing page (`index.html`) para quem for baixar pela primeira vez via GitHub Pages. Os cards do celular 3D em `index.html` também leem `./catalog/catalog.json` automaticamente; só ajuste `index.html` manualmente se mudar abas ou layout estrutural do app.
