@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "storeName": "Savano Store",
-  "updatedAt": "2026-12-01T00:28:46.008Z",
+  "updatedAt": "2026-12-01T01:49:48.392Z",
   "apps": [
     {
       "packageId": "app.vocabulando",
@@ -55,17 +55,17 @@
       "description": "Baixe vídeos e áudios de TikTok, Twitter/X e YouTube direto no aparelho com seleção de qualidade, histórico local e modo anônimo.",
       "category": "Utilidades",
       "iconUrl": "https://raw.githubusercontent.com/SAVANOo/media-box/main/assets/icon.png",
-      "versionName": "0.3.1",
-      "versionCode": 106,
+      "versionName": "0.3.2",
+      "versionCode": 107,
       "abi": "arm64-v8a",
-      "apkUrl": "https://github.com/SAVANOo/media-box/releases/download/v0.3.1/media-box-v0.3.1-arm64-v8a.apk",
-      "sizeBytes": 70069168,
-      "sha256": "a287c7d9678ac7d830c44878860fccc12f89a43163b714f49590744d6ac2bae9",
+      "apkUrl": "https://github.com/SAVANOo/media-box/releases/download/v0.3.2/media-box-v0.3.2-arm64-v8a.apk",
+      "sizeBytes": 70070840,
+      "sha256": "f45b647ff989cf98aadc885ccbba5e46aef16c57e94dd392c4c13dcf2c0ae6a6",
       "signerSha256": "14e2b08f882e679fadb9b5041bae98f45272321e9a4aadea67233108d6df9cf9",
-      "releasedAt": "2026-12-01T00:21:17Z",
+      "releasedAt": "2026-12-01T01:46:52Z",
       "minSdkVersion": 24,
       "changelog": [
-        "Fallback completo do TikTok (Referer + api_hostname),Diagnóstico remoto opt-in via QR Code + chave efêmera X-MediaBox-Key + atalho PC,Botão Direto desbloqueado ao colar, capa/título via info.json, fila sequencial e modal escuro de resultado,Notificação dedicada ao concluir/falhar download, M4A/MP3, corte de trecho e seleção múltipla em Downloads"
+        "Modal de download concluido redesenhada com thumbnail da midia, badge de formato e maior contraste entre titulo e legenda"
       ]
     }
   ]
