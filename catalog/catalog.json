@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "storeName": "Savano Store",
-  "updatedAt": "2026-12-01T01:49:48.392Z",
+  "updatedAt": "2026-12-09T16:03:28.630Z",
   "apps": [
     {
       "packageId": "app.vocabulando",
@@ -10,19 +10,20 @@
       "description": "Aplicativo de estudo lexical com baralho diário de 10 cards, áudio PT-BR, card 3D, trilha interligada por unidades, persistência offline em SQLite, busca no dicionário e widget Android.",
       "category": "Educação",
       "iconUrl": "https://raw.githubusercontent.com/SAVANOo/vocabulando/main/apps/mobile/assets/logo.png",
-      "versionName": "1.0.1",
-      "versionCode": 2,
+      "versionName": "1.0.2",
+      "versionCode": 3,
       "abi": "arm64-v8a",
-      "apkUrl": "https://github.com/SAVANOo/vocabulando/releases/download/v1.0.1/vocabulando-v1.0.1-arm64-v8a.apk",
-      "sizeBytes": 28040321,
-      "sha256": "f93fc4328bd452e485659cfa82f690f572b53cdf177966e2ff3d353bbe683d01",
+      "apkUrl": "https://github.com/SAVANOo/vocabulando/releases/download/v1.0.2/vocabulando-v1.0.2-arm64-v8a.apk",
+      "sizeBytes": 28081577,
+      "sha256": "623b70c00b763418c322e049f47e01701e1030bacd0c25b08b8f51fbbcddab29",
       "signerSha256": "bd5b77f948d656ec587f8c22718b579ed3ed0851f5addd2dc54ea9cb729d6054",
-      "releasedAt": "2026-11-28T03:05:11Z",
+      "releasedAt": "2026-12-09T16:03:21Z",
       "minSdkVersion": 24,
       "changelog": [
-        "Corrige crash na inicialização do build Release (R8 e carregamento offline)",
-        "Baralho diário de 10 cards com áudio PT-BR, card 3D e trilha conectada",
-        "Sessões em 4 etapas com correção de erros e widget Android"
+        "Notificações diárias educativas com palavra, IPA, definição, exemplo e micro-quiz direto na barra",
+        "Múltiplos lembretes (1x/2x ao dia) e horário adaptativo pelo uso real",
+        "Widget Android conectado ao SQLite completo com botão de favoritar (★)",
+        "Captura rápida de palavras/trechos de outros apps, Coleções Personalizadas e Duelo de 5 palavras"
       ]
     },
     {
