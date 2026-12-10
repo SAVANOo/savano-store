@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "storeName": "Savano Store",
-  "updatedAt": "2026-12-10T20:25:11.750Z",
+  "updatedAt": "2026-12-10T23:06:24.658Z",
   "apps": [
     {
       "packageId": "app.vocabulando",
@@ -33,20 +33,19 @@
       "description": "Player e catálogo pessoal com streaming local e addons Stremio, download sequencial por bandas em torrents, recuperação de peer, seek estável e suporte a Dual-Audio.",
       "category": "Entretenimento",
       "iconUrl": "https://raw.githubusercontent.com/SAVANOo/savano-cine/main/public/icon-512.png",
-      "versionName": "2.0.0",
-      "versionCode": 20000,
+      "versionName": "2.0.1",
+      "versionCode": 20001,
       "abi": "arm64-v8a",
-      "apkUrl": "https://github.com/SAVANOo/savano-cine/releases/download/v2.0.0/savano-cine-v2.0.0-arm64-v8a.apk",
+      "apkUrl": "https://github.com/SAVANOo/savano-cine/releases/download/v2.0.1/savano-cine-v2.0.1-arm64-v8a.apk",
       "sizeBytes": 1651527,
-      "sha256": "ddc57c53051256b24fe6f02ddab89637a9e1231455d4c2849be7e72e52966251",
+      "sha256": "ed5746f2221d777d1842004b83ac3239e4d2922247f518b6375c1edfb8e3c68e",
       "signerSha256": "c29d29511ed09c98f69c6a7d9fd668a3e42b9768160250242cd9eafafaeaebbb",
-      "releasedAt": "2026-12-10T20:25:06Z",
+      "releasedAt": "2026-12-10T23:06:19Z",
       "minSdkVersion": 24,
       "changelog": [
-        "Release v2.0.0 (arm64-v8a): remodelagem completa do frontend (Rule 8.0) com tipografia Outfit + Instrument Sans",
-        "Nova experiência Me Surpreenda multi-tema (/api/discover/surprise) com Roleta tátil, Swipe e Batalha 1v1",
-        "Comunidade remodelada, Controle Remoto com slider de timeline e telas nativas Android em Noir Âmbar",
-        "Streaming local e addons Stremio com Dual-Audio, legendas em camada GPU e telemetria temática"
+        "Release v2.0.1 (arm64-v8a): player com tempo de término, MediaSession, 2x temporário e drag-drop de legendas",
+        "Calendário com exportação .ics, marcar temporada inteira como assistida e preferências do perfil",
+        "Instalação PWA integrada na sidebar e base visual Noir Âmbar com tipografia Outfit + Instrument Sans"
       ]
     },
     {
