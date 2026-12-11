@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "storeName": "Savano Store",
-  "updatedAt": "2026-12-11T13:11:27.646Z",
+  "updatedAt": "2026-12-11T19:27:16.933Z",
   "apps": [
     {
       "packageId": "app.vocabulando",
@@ -10,20 +10,19 @@
       "description": "Aplicativo de estudo lexical com baralho diário de 10 cards, áudio PT-BR, card 3D, trilha interligada por unidades, persistência offline em SQLite, busca no dicionário e widget Android.",
       "category": "Educação",
       "iconUrl": "https://raw.githubusercontent.com/SAVANOo/vocabulando/main/apps/mobile/assets/logo.png",
-      "versionName": "1.0.2",
-      "versionCode": 3,
+      "versionName": "1.0.3",
+      "versionCode": 10003,
       "abi": "arm64-v8a",
-      "apkUrl": "https://github.com/SAVANOo/vocabulando/releases/download/v1.0.2/vocabulando-v1.0.2-arm64-v8a.apk",
-      "sizeBytes": 28081577,
-      "sha256": "623b70c00b763418c322e049f47e01701e1030bacd0c25b08b8f51fbbcddab29",
+      "apkUrl": "https://github.com/SAVANOo/vocabulando/releases/download/v1.0.3/vocabulando-v1.0.3-arm64-v8a.apk",
+      "sizeBytes": 28096525,
+      "sha256": "934806b6b633353355d2b14815b0e2244b3ec31b3e1a31419e49eb32332db9f9",
       "signerSha256": "bd5b77f948d656ec587f8c22718b579ed3ed0851f5addd2dc54ea9cb729d6054",
-      "releasedAt": "2026-12-09T16:03:21Z",
+      "releasedAt": "2026-12-11T17:33:07Z",
       "minSdkVersion": 24,
       "changelog": [
-        "Notificações diárias educativas com palavra, IPA, definição, exemplo e micro-quiz direto na barra",
-        "Múltiplos lembretes (1x/2x ao dia) e horário adaptativo pelo uso real",
-        "Widget Android conectado ao SQLite completo com botão de favoritar (★)",
-        "Captura rápida de palavras/trechos de outros apps, Coleções Personalizadas e Duelo de 5 palavras"
+        "Identidade editorial Salvia e Papel / Noturno Suave com tipografia serifada, contraste WCAG AA e selo Ex-Libris",
+        "Novo selo animado I4, ficha-verbete redesenhada, capitulos sem pulso infinito e KeyboardAvoidingView nos modais",
+        "Motor sazonal automatico para 6 datas anuais (Natal, Ano Novo, Carnaval, Pascoa, Sao Joao e Halloween)"
       ]
     },
     {
@@ -55,17 +54,19 @@
       "description": "Baixe vídeos e áudios de TikTok, Twitter/X e YouTube direto no aparelho com seleção de qualidade, histórico local e modo anônimo.",
       "category": "Utilidades",
       "iconUrl": "https://raw.githubusercontent.com/SAVANOo/media-box/main/assets/icon.png",
-      "versionName": "0.3.2",
-      "versionCode": 107,
+      "versionName": "0.3.3",
+      "versionCode": 303,
       "abi": "arm64-v8a",
-      "apkUrl": "https://github.com/SAVANOo/media-box/releases/download/v0.3.2/media-box-v0.3.2-arm64-v8a.apk",
-      "sizeBytes": 70070840,
-      "sha256": "f45b647ff989cf98aadc885ccbba5e46aef16c57e94dd392c4c13dcf2c0ae6a6",
+      "apkUrl": "https://github.com/SAVANOo/media-box/releases/download/v0.3.3/media-box-v0.3.3-arm64-v8a.apk",
+      "sizeBytes": 70096776,
+      "sha256": "8456834f857071e6061c1be0927e0ca8840b73617f695a15bd72fefc8c0a53fe",
       "signerSha256": "14e2b08f882e679fadb9b5041bae98f45272321e9a4aadea67233108d6df9cf9",
-      "releasedAt": "2026-12-01T01:46:52Z",
+      "releasedAt": "2026-12-11T17:39:21Z",
       "minSdkVersion": 24,
       "changelog": [
-        "Modal de download concluido redesenhada com thumbnail da midia, badge de formato e maior contraste entre titulo e legenda"
+        "Remodelagem Obsidian Emerald com assinatura vetorial, contraste WCAG AA e fluxo 1-toque no clipboard",
+        "Progresso semantico sem stdout cru, grade de qualidades com fps/M4A/MP3 e correcoes de fila/MIME",
+        "Motor sazonal automatico para 6 datas anuais (Natal, Ano Novo, Carnaval, Pascoa, Sao Joao e Halloween)"
       ]
     }
   ]
