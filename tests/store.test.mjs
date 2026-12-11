@@ -5,8 +5,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { mergeManifestIntoCatalog } from '../scripts/publish-release.mjs';
 import { signCatalogContent, verifyCatalogContent } from '../scripts/sign-catalog.mjs';
-import { isChristmasSeason as isChristmasSeasonWeb, sanitizeHttpsUrl } from '../site.js';
-import { isChristmasSeason as isChristmasSeasonMobile } from '../src/utils/seasonal.ts';
+import {
+  getActiveSeason as getActiveSeasonWeb,
+  getEasterDate as getEasterDateWeb,
+  isChristmasSeason as isChristmasSeasonWeb,
+  sanitizeHttpsUrl,
+} from '../site.js';
+import {
+  getActiveSeason as getActiveSeasonMobile,
+  getEasterDate as getEasterDateMobile,
+  isChristmasSeason as isChristmasSeasonMobile,
+} from '../src/utils/seasonal.ts';
 
 function createFixtureCatalog() {
   return {
@@ -182,21 +191,88 @@ test('landing page index.html e site.js seguem CSP estrita com font-src self, se
   assert.equal(sanitizeHttpsUrl('https://evil-domain.example/app.apk'), null);
 });
 
-test('isChristmasSeason ativa exclusivamente entre 1 Dez e 6 Jan inclusive (mobile e web)', () => {
+test('getEasterDate e getActiveSeason cobrem limites exatos das 6 datas anuais (incluindo móveis 2026/2027) e overrides', () => {
+  // Páscoa 2026 = 5 Abr 2026; Páscoa 2027 = 28 Mar 2027
+  const easter2026 = getEasterDateMobile(2026);
+  assert.equal(easter2026.getFullYear(), 2026);
+  assert.equal(easter2026.getMonth(), 3);
+  assert.equal(easter2026.getDate(), 5);
+
+  const easter2027 = getEasterDateWeb(2027);
+  assert.equal(easter2027.getFullYear(), 2027);
+  assert.equal(easter2027.getMonth(), 2);
+  assert.equal(easter2027.getDate(), 28);
+
   const cases = [
-    { date: new Date(2026, 10, 30, 12, 0), expected: false }, // 30 Nov
-    { date: new Date(2026, 11, 1, 0, 1), expected: true },   // 1 Dez
-    { date: new Date(2026, 11, 25, 12, 0), expected: true }, // 25 Dez
-    { date: new Date(2027, 0, 1, 12, 0), expected: true },   // 1 Jan
-    { date: new Date(2027, 0, 6, 23, 59), expected: true },  // 6 Jan
-    { date: new Date(2027, 0, 7, 0, 0), expected: false },   // 7 Jan
+    // Natal: 1 Dez – 29 Dez
+    { date: new Date(2026, 10, 30), expected: null },
+    { date: new Date(2026, 11, 1), expected: 'christmas' },
+    { date: new Date(2026, 11, 25), expected: 'christmas' },
+    { date: new Date(2026, 11, 29), expected: 'christmas' },
+
+    // Ano Novo: 30 Dez – 6 Jan
+    { date: new Date(2026, 11, 30), expected: 'new-year' },
+    { date: new Date(2027, 0, 1), expected: 'new-year' },
+    { date: new Date(2027, 0, 6), expected: 'new-year' },
+    { date: new Date(2027, 0, 7), expected: null },
+
+    // Carnaval 2026 (Páscoa 5 Abr - 51..-46 = 13 Fev – 18 Fev)
+    { date: new Date(2026, 1, 12), expected: null },
+    { date: new Date(2026, 1, 13), expected: 'carnival' },
+    { date: new Date(2026, 1, 17), expected: 'carnival' },
+    { date: new Date(2026, 1, 18), expected: 'carnival' },
+    { date: new Date(2026, 1, 19), expected: null },
+
+    // Carnaval 2027 (Páscoa 28 Mar - 51..-46 = 5 Fev – 10 Fev)
+    { date: new Date(2027, 1, 4), expected: null },
+    { date: new Date(2027, 1, 5), expected: 'carnival' },
+    { date: new Date(2027, 1, 9), expected: 'carnival' },
+    { date: new Date(2027, 1, 10), expected: 'carnival' },
+    { date: new Date(2027, 1, 11), expected: null },
+
+    // Páscoa 2026 (2 Abr – 6 Abr)
+    { date: new Date(2026, 3, 1), expected: null },
+    { date: new Date(2026, 3, 2), expected: 'easter' },
+    { date: new Date(2026, 3, 5), expected: 'easter' },
+    { date: new Date(2026, 3, 6), expected: 'easter' },
+    { date: new Date(2026, 3, 7), expected: null },
+
+    // Páscoa 2027 (25 Mar – 29 Mar)
+    { date: new Date(2027, 2, 24), expected: null },
+    { date: new Date(2027, 2, 25), expected: 'easter' },
+    { date: new Date(2027, 2, 28), expected: 'easter' },
+    { date: new Date(2027, 2, 29), expected: 'easter' },
+    { date: new Date(2027, 2, 30), expected: null },
+
+    // São João: 12 Jun – 29 Jun
+    { date: new Date(2026, 5, 11), expected: null },
+    { date: new Date(2026, 5, 12), expected: 'junina' },
+    { date: new Date(2026, 5, 24), expected: 'junina' },
+    { date: new Date(2026, 5, 29), expected: 'junina' },
+    { date: new Date(2026, 5, 30), expected: null },
+
+    // Halloween: 25 Out – 2 Nov
+    { date: new Date(2026, 9, 24), expected: null },
+    { date: new Date(2026, 9, 25), expected: 'halloween' },
+    { date: new Date(2026, 9, 31), expected: 'halloween' },
+    { date: new Date(2026, 10, 2), expected: 'halloween' },
+    { date: new Date(2026, 10, 3), expected: null },
   ];
 
   for (const { date, expected } of cases) {
-    assert.equal(isChristmasSeasonMobile(date), expected, `mobile ${date.toDateString()}`);
-    assert.equal(isChristmasSeasonWeb(date, ''), expected, `web ${date.toDateString()}`);
+    assert.equal(getActiveSeasonMobile(date, ''), expected, `mobile ${date.toDateString()}`);
+    assert.equal(getActiveSeasonWeb(date, ''), expected, `web ${date.toDateString()}`);
   }
 
-  assert.equal(isChristmasSeasonWeb(new Date(2026, 6, 15), '?season=christmas'), true);
-  assert.equal(isChristmasSeasonWeb(new Date(2026, 11, 25), '?season=off'), false);
+  // Compatibilidade isChristmasSeason
+  assert.equal(isChristmasSeasonMobile(new Date(2026, 11, 11), ''), true);
+  assert.equal(isChristmasSeasonWeb(new Date(2026, 11, 30), ''), false);
+
+  // Overrides via query string
+  for (const season of ['christmas', 'new-year', 'carnival', 'easter', 'junina', 'halloween']) {
+    assert.equal(getActiveSeasonMobile(new Date(2026, 7, 15), `?season=${season}`), season);
+    assert.equal(getActiveSeasonWeb(new Date(2026, 7, 15), `?season=${season}`), season);
+  }
+  assert.equal(getActiveSeasonMobile(new Date(2026, 11, 25), '?season=off'), null);
+  assert.equal(getActiveSeasonWeb(new Date(2026, 11, 25), '?season=off'), null);
 });

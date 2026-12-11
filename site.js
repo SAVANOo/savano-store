@@ -32,19 +32,70 @@ export function formatBytes(bytes) {
   return `${value >= 100 || exp === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[exp]}`;
 }
 
-export function isChristmasSeason(
+const VALID_SEASONS = new Set([
+  'christmas',
+  'new-year',
+  'carnival',
+  'easter',
+  'junina',
+  'halloween',
+]);
+
+export function getEasterDate(year) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31) - 1;
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month, day);
+}
+
+function toDayIndex(date) {
+  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+}
+
+export function getActiveSeason(
   now = new Date(),
-  search = typeof window !== 'undefined' ? window.location.search : ''
+  search = typeof window !== 'undefined' && typeof window.location !== 'undefined'
+    ? window.location.search
+    : ''
 ) {
   if (typeof search === 'string' && search.length > 0) {
     const params = new URLSearchParams(search);
     const override = params.get('season');
-    if (override === 'christmas') return true;
-    if (override === 'off') return false;
+    if (override === 'off') return null;
+    if (override && VALID_SEASONS.has(override)) return override;
   }
+
+  const year = now.getFullYear();
   const month = now.getMonth();
   const day = now.getDate();
-  return (month === 11 && day >= 1) || (month === 0 && day <= 6);
+
+  if (month === 11 && day >= 1 && day <= 29) return 'christmas';
+  if ((month === 11 && day >= 30) || (month === 0 && day <= 6)) return 'new-year';
+  if (month === 5 && day >= 12 && day <= 29) return 'junina';
+  if ((month === 9 && day >= 25) || (month === 10 && day <= 2)) return 'halloween';
+
+  const dayIdx = toDayIndex(now);
+  const easterIdx = toDayIndex(getEasterDate(year));
+
+  if (dayIdx >= easterIdx - 51 && dayIdx <= easterIdx - 46) return 'carnival';
+  if (dayIdx >= easterIdx - 3 && dayIdx <= easterIdx + 1) return 'easter';
+
+  return null;
+}
+
+export function isChristmasSeason(now = new Date(), search = '') {
+  return getActiveSeason(now, search) === 'christmas';
 }
 
 function createSvgElement(tag, attrs = {}) {
@@ -55,33 +106,31 @@ function createSvgElement(tag, attrs = {}) {
   return el;
 }
 
-function injectSeasonalDecor() {
-  if (typeof document === 'undefined') return;
-  if (!isChristmasSeason()) return;
+function buildBrandSeasonalSvg(season) {
+  const svg = createSvgElement('svg', {
+    class: 'seasonal-brand-svg',
+    'data-season': season,
+    width: '32',
+    height: '22',
+    viewBox: '0 0 32 22',
+    fill: 'none',
+    'aria-hidden': 'true',
+    style: 'position:absolute;top:-8px;left:4px;pointer-events:none;',
+  });
 
-  const brandWrap = document.getElementById('brandLogoWrap');
-  if (brandWrap && !brandWrap.querySelector('.seasonal-hat-svg')) {
-    const hatSvg = createSvgElement('svg', {
-      class: 'seasonal-hat-svg',
-      width: '28',
-      height: '20',
-      viewBox: '0 0 28 20',
-      fill: 'none',
-      'aria-hidden': 'true',
-      style: 'position:absolute;top:-7px;left:5px;pointer-events:none;',
-    });
-    hatSvg.append(
+  if (season === 'christmas') {
+    svg.append(
       createSvgElement('path', {
-        d: 'M5 13C6.8 5.2 14.5 1.8 21.5 4C24.2 4.9 26 7.1 26.8 9.6L23.6 10.6C22.2 9.4 19.6 9.1 17.2 9.9L5 13Z',
+        d: 'M7 14C8.8 6.2 16.5 2.8 23.5 5C26.2 5.9 28 8.1 28.8 10.6L25.6 11.6C24.2 10.4 21.6 10.1 19.2 10.9L7 14Z',
         fill: '#DC2626',
       }),
       createSvgElement('path', {
-        d: 'M10.5 11.7C13.2 7.5 18 5.6 22.8 6.1C24.6 7 26 8.3 26.8 9.6L23.6 10.6C21 9.5 16.5 9.8 10.5 11.7Z',
+        d: 'M12.5 12.7C15.2 8.5 20 6.6 24.8 7.1C26.6 8 28 9.3 28.8 10.6L25.6 11.6C23 10.5 18.5 10.8 12.5 12.7Z',
         fill: '#991B1B',
       }),
       createSvgElement('rect', {
-        x: '3',
-        y: '11.4',
+        x: '5',
+        y: '12.4',
         width: '18.5',
         height: '4.4',
         rx: '2.2',
@@ -90,28 +139,109 @@ function injectSeasonalDecor() {
         'stroke-width': '1',
       }),
       createSvgElement('circle', {
-        cx: '25.5',
-        cy: '10.2',
+        cx: '27.5',
+        cy: '11.2',
         r: '2.6',
         fill: '#F8FAFC',
         stroke: '#050506',
         'stroke-width': '1',
       })
     );
-    brandWrap.appendChild(hatSvg);
+  } else if (season === 'new-year') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M24 3L25.4 6.6L29 8L25.4 9.4L24 13L22.6 9.4L19 8L22.6 6.6Z',
+        fill: '#FDE68A',
+      }),
+      createSvgElement('path', {
+        d: 'M24 1V15M17 8H31',
+        stroke: '#F8FAFC',
+        'stroke-width': '1.1',
+        'stroke-linecap': 'round',
+      }),
+      createSvgElement('path', {
+        d: 'M7 11C11.5 7.8 16.5 7 21 8.4',
+        stroke: '#F59E0B',
+        'stroke-width': '1.3',
+        'stroke-linecap': 'round',
+      })
+    );
+  } else if (season === 'carnival') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M7 11C10 8 13.5 9 16 11C18.5 9 22 8 25 11C23 14 19.5 14.4 16 12.6C12.5 14.4 9 14 7 11Z',
+        fill: '#18181D',
+        stroke: '#F8FAFC',
+        'stroke-width': '1.2',
+        'stroke-linejoin': 'round',
+      }),
+      createSvgElement('circle', { cx: '11.5', cy: '11.2', r: '1.2', fill: '#F59E0B' }),
+      createSvgElement('circle', { cx: '20.5', cy: '11.2', r: '1.2', fill: '#22C55E' })
+    );
+  } else if (season === 'easter') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M12 15C10.5 9.2 11.4 4.8 13.4 4.6C15.1 4.4 16.1 8.4 15.6 13.2',
+        fill: '#121215',
+        stroke: '#F8FAFC',
+        'stroke-width': '1.4',
+        'stroke-linecap': 'round',
+      }),
+      createSvgElement('path', {
+        d: 'M20 15C21.5 9.2 20.6 4.8 18.6 4.6C16.9 4.4 15.9 8.4 16.4 13.2',
+        fill: '#121215',
+        stroke: '#F8FAFC',
+        'stroke-width': '1.4',
+        'stroke-linecap': 'round',
+      })
+    );
+  } else if (season === 'junina') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M3 8Q16 13 29 8',
+        stroke: '#9494A3',
+        'stroke-width': '1',
+        'stroke-linecap': 'round',
+      }),
+      createSvgElement('polygon', { points: '6,9 11,10 8.5,14.5', fill: '#F59E0B' }),
+      createSvgElement('polygon', { points: '13.5,10.2 18.5,10.2 16,15', fill: '#22C55E' }),
+      createSvgElement('polygon', { points: '21,10 26,9 23.5,14.5', fill: '#DC2626' })
+    );
+  } else if (season === 'halloween') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M5 16H27L23.5 14L17 4.5L9.5 14Z',
+        fill: '#27272A',
+        stroke: '#F8FAFC',
+        'stroke-width': '1.2',
+        'stroke-linejoin': 'round',
+      }),
+      createSvgElement('path', {
+        d: 'M9.5 14H23.5',
+        stroke: '#F59E0B',
+        'stroke-width': '2',
+        'stroke-linecap': 'round',
+      }),
+      createSvgElement('rect', { x: '15', y: '12.9', width: '2.8', height: '2.2', fill: '#F59E0B' })
+    );
   }
 
-  const heroSection = document.getElementById('heroSection');
-  if (heroSection && !heroSection.querySelector('.seasonal-hero-stars')) {
-    const starsSvg = createSvgElement('svg', {
-      class: 'seasonal-hero-stars',
-      width: '72',
-      height: '48',
-      viewBox: '0 0 72 48',
-      fill: 'none',
-      'aria-hidden': 'true',
-    });
-    starsSvg.append(
+  return svg;
+}
+
+function buildHeroSeasonalSvg(season) {
+  const svg = createSvgElement('svg', {
+    class: 'seasonal-hero-stars',
+    'data-season': season,
+    width: '76',
+    height: '48',
+    viewBox: '0 0 76 48',
+    fill: 'none',
+    'aria-hidden': 'true',
+  });
+
+  if (season === 'christmas' || season === 'new-year') {
+    svg.append(
       createSvgElement('path', {
         d: 'M16 10L17.4 13.6L21 15L17.4 16.4L16 20L14.6 16.4L11 15L14.6 13.6Z',
         fill: '#FDE68A',
@@ -121,13 +251,85 @@ function injectSeasonalDecor() {
         fill: '#F59E0B',
       }),
       createSvgElement('path', {
-        d: 'M60 22L61.1 25.4L64.5 26.5L61.1 27.6L60 31L58.9 27.6L55.5 26.5L58.9 25.4Z M60 20V33 M53.5 26.5H66.5',
+        d: 'M62 22L63.1 25.4L66.5 26.5L63.1 27.6L62 31L60.9 27.6L57.5 26.5L60.9 25.4Z M62 20V33 M55.5 26.5H68.5',
         stroke: '#FDE68A',
         'stroke-width': '1.2',
         'stroke-linecap': 'round',
       })
     );
-    heroSection.appendChild(starsSvg);
+  } else if (season === 'carnival') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M10 14C16 9 22 17 28 12',
+        stroke: '#22C55E',
+        'stroke-width': '1.6',
+        'stroke-linecap': 'round',
+      }),
+      createSvgElement('path', {
+        d: 'M34 10C40 15 46 7 52 12',
+        stroke: '#F59E0B',
+        'stroke-width': '1.6',
+        'stroke-linecap': 'round',
+      }),
+      createSvgElement('path', {
+        d: 'M46 22C52 17 58 25 64 20',
+        stroke: '#F8FAFC',
+        'stroke-width': '1.4',
+        'stroke-linecap': 'round',
+      })
+    );
+  } else if (season === 'easter') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M48 10L49.2 13L52.2 14.2L49.2 15.4L48 18.4L46.8 15.4L43.8 14.2L46.8 13Z',
+        fill: '#F8FAFC',
+      }),
+      createSvgElement('path', {
+        d: 'M62 20L63 22.5L65.5 23.5L63 24.5L62 27L61 24.5L58.5 23.5L61 22.5Z',
+        fill: '#9494A3',
+      })
+    );
+  } else if (season === 'junina') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M8 10Q40 20 70 10',
+        stroke: '#9494A3',
+        'stroke-width': '1.1',
+        'stroke-linecap': 'round',
+      }),
+      createSvgElement('polygon', { points: '16,12 24,13.5 20,21', fill: '#F59E0B' }),
+      createSvgElement('polygon', { points: '32,14.5 40,15 36,22.5', fill: '#22C55E' }),
+      createSvgElement('polygon', { points: '48,14 56,12.8 52,20.5', fill: '#DC2626' })
+    );
+  } else if (season === 'halloween') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M52 10A6 6 0 1 0 56.5 19.5A4.6 4.6 0 1 1 52 10Z',
+        fill: '#FDE68A',
+      }),
+      createSvgElement('path', {
+        d: 'M24 14L25 16.5L27.5 17.5L25 18.5L24 21L23 18.5L20.5 17.5L23 16.5Z',
+        fill: '#F59E0B',
+      })
+    );
+  }
+
+  return svg;
+}
+
+function injectSeasonalDecor() {
+  if (typeof document === 'undefined') return;
+  const season = getActiveSeason();
+  if (!season) return;
+
+  const brandWrap = document.getElementById('brandLogoWrap');
+  if (brandWrap && !brandWrap.querySelector('.seasonal-brand-svg')) {
+    brandWrap.appendChild(buildBrandSeasonalSvg(season));
+  }
+
+  const heroSection = document.getElementById('heroSection');
+  if (heroSection && !heroSection.querySelector('.seasonal-hero-stars')) {
+    heroSection.appendChild(buildHeroSeasonalSvg(season));
   }
 }
 
