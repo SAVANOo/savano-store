@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "storeName": "Savano Store",
-  "updatedAt": "2026-12-11T19:27:16.933Z",
+  "updatedAt": "2026-12-11T20:52:37Z",
   "apps": [
     {
       "packageId": "app.vocabulando",
@@ -68,6 +68,32 @@
         "Progresso semantico sem stdout cru, grade de qualidades com fps/M4A/MP3 e correcoes de fila/MIME",
         "Motor sazonal automatico para 6 datas anuais (Natal, Ano Novo, Carnaval, Pascoa, Sao Joao e Halloween)"
       ]
+    },
+    {
+      "packageId": "com.savano.drivermanager",
+      "name": "Driver Manager",
+      "tagline": "Gerencie drivers do Windows com inventário, backup e rollback.",
+      "description": "Utilitário nativo Windows para inventário PnP, atualização de drivers, backups e rollback. Operações privilegiadas solicitam elevação do Windows.",
+      "category": "Utilitários",
+      "iconUrl": "https://raw.githubusercontent.com/SAVANOo/driver-manager/main/src/DriverManager.Desktop/Assets/app.ico",
+      "versionName": "1.0.0",
+      "releasedAt": "2026-12-11T20:13:59Z",
+      "changelog": [
+        "Primeira versão Windows x64 com interface desktop e CLI.",
+        "Inventário de hardware, busca de atualizações e runtimes de jogos.",
+        "Backup, restauração e rollback com validação Authenticode."
+      ],
+      "platforms": {
+        "windows": {
+          "url": "https://github.com/SAVANOo/driver-manager/releases/download/v1.0.0/driver-manager-v1.0.0-win-x64.zip",
+          "sha256": "9251aa0d5e571ee534b782594d1cf1234b56630dd39ead94cb8262e94de9a393",
+          "sizeBytes": 64579157,
+          "format": "zip",
+          "executable": "DriverManager.exe",
+          "versionName": "1.0.0",
+          "releasedAt": "2026-12-11T20:13:59Z"
+        }
+      }
     }
   ]
 }
