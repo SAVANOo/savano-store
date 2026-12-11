@@ -5,7 +5,7 @@ import { openAppSettings } from '../../../modules/savano-installer';
 import { AppActionButton } from '../../components/AppActionButton';
 import { AppIcon } from '../../components/AppIcon';
 import { useStore } from '../../context/StoreContext';
-import { colors, radii, spacing } from '../../theme/tokens';
+import { colors, radii, spacing, tabularNums } from '../../theme/tokens';
 import { formatBytes, formatShortDate, shortSha256 } from '../../utils/format';
 
 export default function AppDetailScreen() {
@@ -34,10 +34,9 @@ export default function AppDetailScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.hero}>
-        <AppIcon uri={app.iconUrl} name={app.name} size={76} />
+        <AppIcon uri={app.iconUrl} name={app.name} size={76} borderRadius={radii.md} />
         <View style={styles.heroMeta}>
           <Text style={styles.name}>{app.name}</Text>
-          <Text style={styles.packageId}>{app.packageId}</Text>
           {app.category ? (
             <View style={styles.categoryPill}>
               <Text style={styles.categoryText}>{app.category}</Text>
@@ -63,7 +62,7 @@ export default function AppDetailScreen() {
           }}
           accessibilityRole="button"
           accessibilityLabel={`Abrir configurações do Android para ${app.name}`}
-          style={styles.secondaryBtn}
+          style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
         >
           <Text style={styles.secondaryBtnText}>Configurações / Desinstalar no Android</Text>
         </Pressable>
@@ -78,29 +77,33 @@ export default function AppDetailScreen() {
       ) : null}
 
       <View style={styles.metricsGrid}>
-        <View style={styles.metricBox}>
-          <Text style={styles.metricLabel}>VERSÃO REMOTA</Text>
-          <Text style={styles.metricValue}>
-            v{app.versionName} ({app.versionCode})
-          </Text>
+        <View style={styles.metricsRow}>
+          <View style={styles.metricBox}>
+            <Text style={styles.metricLabel}>VERSÃO REMOTA</Text>
+            <Text style={[styles.metricValue, tabularNums]}>
+              v{app.versionName} ({app.versionCode})
+            </Text>
+          </View>
+          <View style={styles.metricBox}>
+            <Text style={styles.metricLabel}>INSTALADA</Text>
+            <Text style={[styles.metricValue, tabularNums]}>
+              {installed?.installed
+                ? `v${installed.versionName} (${installed.versionCode})`
+                : 'Não instalado'}
+            </Text>
+          </View>
         </View>
-        <View style={styles.metricBox}>
-          <Text style={styles.metricLabel}>INSTALADA</Text>
-          <Text style={styles.metricValue}>
-            {installed?.installed
-              ? `v${installed.versionName} (${installed.versionCode})`
-              : 'Não instalado'}
-          </Text>
-        </View>
-        <View style={styles.metricBox}>
-          <Text style={styles.metricLabel}>TAMANHO / ABI</Text>
-          <Text style={styles.metricValue}>
-            {formatBytes(app.sizeBytes)} • {app.abi}
-          </Text>
-        </View>
-        <View style={styles.metricBox}>
-          <Text style={styles.metricLabel}>LANÇAMENTO</Text>
-          <Text style={styles.metricValue}>{formatShortDate(app.releasedAt)}</Text>
+        <View style={styles.metricsRow}>
+          <View style={styles.metricBox}>
+            <Text style={styles.metricLabel}>TAMANHO / ABI</Text>
+            <Text style={[styles.metricValue, tabularNums]}>
+              {formatBytes(app.sizeBytes)} • {app.abi}
+            </Text>
+          </View>
+          <View style={styles.metricBox}>
+            <Text style={styles.metricLabel}>LANÇAMENTO</Text>
+            <Text style={[styles.metricValue, tabularNums]}>{formatShortDate(app.releasedAt)}</Text>
+          </View>
         </View>
       </View>
 
@@ -112,7 +115,7 @@ export default function AppDetailScreen() {
       ) : null}
 
       <View style={styles.sectionCard}>
-        <Text style={styles.sectionTitle}>Novidades da versão {app.versionName}</Text>
+        <Text style={[styles.sectionTitle, tabularNums]}>Novidades da versão {app.versionName}</Text>
         {app.changelog.length > 0 ? (
           <View style={styles.changelogList}>
             {app.changelog.map((item, idx) => (
@@ -127,31 +130,46 @@ export default function AppDetailScreen() {
         )}
       </View>
 
-      <Pressable
-        onPress={() => setShowFullHash((prev) => !prev)}
-        style={styles.sectionCard}
-      >
-        <View style={styles.hashHeader}>
-          <Text style={styles.sectionTitle}>Integridade SHA-256</Text>
+      <View style={styles.sectionCard}>
+        <Pressable
+          onPress={() => setShowFullHash((prev) => !prev)}
+          accessibilityRole="button"
+          accessibilityLabel={showFullHash ? 'Ocultar hashes SHA-256 completos' : 'Ver hashes SHA-256 completos'}
+          style={({ pressed }) => [styles.hashHeaderBtn, pressed && styles.pressed]}
+        >
+          <Text style={styles.sectionTitle}>Integridade &amp; Verificação</Text>
           <Text style={styles.hashToggle}>
             {showFullHash ? 'Ocultar' : 'Ver completo'}
           </Text>
+        </Pressable>
+
+        <View style={styles.hashField}>
+          <Text style={styles.metricLabel}>PACKAGE ID</Text>
+          <Text style={styles.packageValue} selectable>
+            {app.packageId}
+          </Text>
         </View>
-        <Text style={styles.hashValue} selectable>
-          {showFullHash ? app.sha256 : shortSha256(app.sha256)}
-        </Text>
+
+        <View style={styles.hashField}>
+          <Text style={styles.metricLabel}>APK SHA-256</Text>
+          <Text style={styles.hashValue} selectable>
+            {showFullHash ? app.sha256 : shortSha256(app.sha256)}
+          </Text>
+        </View>
+
         {app.signerSha256 ? (
-          <View style={styles.signerWrap}>
+          <View style={styles.hashField}>
             <Text style={styles.metricLabel}>CERTIFICADO DE ASSINATURA (SIGNER SHA-256)</Text>
             <Text style={styles.hashValue} selectable>
               {showFullHash ? app.signerSha256 : shortSha256(app.signerSha256)}
             </Text>
           </View>
         ) : null}
+
         <Text style={styles.mutedText}>
           Validado automaticamente pelo módulo nativo (SHA-256 + manifesto + certificado) antes de iniciar o instalador do Android.
         </Text>
-      </Pressable>
+      </View>
     </ScrollView>
   );
 }
@@ -187,7 +205,7 @@ const styles = StyleSheet.create({
   },
   heroMeta: {
     flex: 1,
-    gap: 4,
+    gap: 6,
   },
   name: {
     color: colors.textPrimary,
@@ -195,19 +213,13 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: -0.4,
   },
-  packageId: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontFamily: 'monospace',
-  },
   categoryPill: {
     alignSelf: 'flex-start',
-    marginTop: 4,
     backgroundColor: colors.emeraldMuted,
     borderColor: colors.emeraldDeep,
     borderWidth: 1,
     paddingHorizontal: 10,
-    paddingVertical: 2,
+    paddingVertical: 3,
     borderRadius: radii.pill,
   },
   categoryText: {
@@ -221,12 +233,14 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   metricsGrid: {
+    gap: spacing.sm,
+  },
+  metricsRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   metricBox: {
-    width: '48.5%',
+    flex: 1,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -249,7 +263,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radii.lg,
+    borderRadius: radii.card,
     padding: spacing.lg,
     gap: spacing.sm,
   },
@@ -285,23 +299,35 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     flex: 1,
   },
-  hashHeader: {
+  hashHeaderBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: 44,
   },
   hashToggle: {
     color: colors.emerald,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
   },
-  hashValue: {
-    color: colors.goldSoft,
+  hashField: {
+    gap: 4,
+  },
+  packageValue: {
+    color: colors.textPrimary,
     fontSize: 12,
     fontFamily: 'monospace',
     backgroundColor: colors.bg,
     padding: spacing.sm,
-    borderRadius: radii.sm,
+    borderRadius: radii.inner,
+  },
+  hashValue: {
+    color: colors.emerald,
+    fontSize: 12,
+    fontFamily: 'monospace',
+    backgroundColor: colors.bg,
+    padding: spacing.sm,
+    borderRadius: radii.inner,
   },
   mutedText: {
     color: colors.textMuted,
@@ -313,13 +339,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderStrong,
     borderRadius: radii.pill,
-    paddingVertical: 10,
+    minHeight: 44,
+    paddingHorizontal: spacing.lg,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   secondaryBtnText: {
     color: colors.textSecondary,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
+  },
+  pressed: {
+    opacity: 0.78,
   },
   screenshotsRow: {
     gap: spacing.sm,
@@ -331,9 +362,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-  },
-  signerWrap: {
-    gap: 4,
-    marginTop: 4,
   },
 });

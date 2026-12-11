@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { InstalledAppInfo } from '../../modules/savano-installer';
-import { colors, radii, spacing } from '../theme/tokens';
+import { colors, radii, spacing, tabularNums } from '../theme/tokens';
 import type { AppDownloadState, CatalogAppEntry } from '../types/catalog';
 import { computeAppStatus, formatBytes } from '../utils/format';
 import { AppActionButton } from './AppActionButton';
@@ -24,48 +24,50 @@ export function AppCard({
 }: AppCardProps) {
   const status = computeAppStatus(app, installed);
   const isUpdate = status === 'update_available';
+  const versionMeta =
+    isUpdate && installed?.versionName
+      ? `v${installed.versionName} → v${app.versionName}`
+      : `v${app.versionName}`;
 
   return (
-    <Pressable
-      onPress={onPressCard}
-      accessibilityRole="button"
-      accessibilityLabel={`${app.name}, versão ${app.versionName}, ${formatBytes(app.sizeBytes)}`}
-      style={({ pressed }) => [
-        styles.card,
-        isUpdate && styles.cardHighlight,
-        pressed && styles.cardPressed,
-      ]}
-    >
-      <View style={styles.topRow}>
-        <AppIcon uri={app.iconUrl} name={app.name} size={56} />
-        <View style={styles.metaCol}>
-          <View style={styles.titleRow}>
-            <Text style={styles.name} numberOfLines={1}>
-              {app.name}
+    <View style={[styles.card, isUpdate && styles.cardHighlight]}>
+      <Pressable
+        onPress={onPressCard}
+        accessibilityRole="button"
+        accessibilityLabel={`Abrir detalhes de ${app.name}, versão ${app.versionName}, ${formatBytes(app.sizeBytes)}`}
+        style={({ pressed }) => [styles.cardBody, pressed && styles.cardPressed]}
+      >
+        <View style={styles.topRow}>
+          <AppIcon uri={app.iconUrl} name={app.name} size={56} borderRadius={radii.inner} />
+          <View style={styles.metaCol}>
+            <View style={styles.titleRow}>
+              <Text style={styles.name} numberOfLines={1}>
+                {app.name}
+              </Text>
+              {isUpdate ? (
+                <View style={styles.updateBadge}>
+                  <Text style={styles.updateBadgeText}>ATUALIZAÇÃO</Text>
+                </View>
+              ) : null}
+            </View>
+            <Text style={styles.tagline} numberOfLines={2}>
+              {app.tagline}
             </Text>
-            {isUpdate ? (
-              <View style={styles.updateBadge}>
-                <Text style={styles.updateBadgeText}>NOVIDADES</Text>
-              </View>
-            ) : null}
           </View>
-          <Text style={styles.tagline} numberOfLines={2}>
-            {app.tagline}
-          </Text>
         </View>
-      </View>
 
-      {isUpdate && app.changelog.length > 0 ? (
-        <View style={styles.changelogPreview}>
-          <Text style={styles.changelogText} numberOfLines={2}>
-            • {app.changelog[0]}
-          </Text>
-        </View>
-      ) : null}
+        {isUpdate && app.changelog.length > 0 ? (
+          <View style={styles.changelogPreview}>
+            <Text style={styles.changelogText} numberOfLines={2}>
+              • {app.changelog[0]}
+            </Text>
+          </View>
+        ) : null}
+      </Pressable>
 
       <View style={styles.footer}>
-        <Text style={styles.metaLine} numberOfLines={1}>
-          {[app.category, `v${app.versionName}`, formatBytes(app.sizeBytes)]
+        <Text style={[styles.metaLine, tabularNums]} numberOfLines={1}>
+          {[app.category, versionMeta, formatBytes(app.sizeBytes)]
             .filter(Boolean)
             .join(' • ')}
         </Text>
@@ -78,25 +80,29 @@ export function AppCard({
           />
         </View>
       </View>
-    </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.card,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.lg,
+    padding: radii.cardPadding,
     gap: spacing.md,
   },
   cardHighlight: {
-    borderColor: colors.gold,
-    backgroundColor: '#14161A',
+    borderColor: colors.warningBorder,
+    backgroundColor: '#151412',
+  },
+  cardBody: {
+    gap: spacing.md,
+    borderRadius: radii.inner,
   },
   cardPressed: {
-    backgroundColor: colors.surfaceElevated,
+    opacity: 0.85,
   },
   topRow: {
     flexDirection: 'row',
@@ -121,15 +127,15 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   updateBadge: {
-    backgroundColor: colors.goldMuted,
+    backgroundColor: colors.warningMuted,
     borderWidth: 1,
-    borderColor: colors.gold,
+    borderColor: colors.warningBorder,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: radii.pill,
   },
   updateBadgeText: {
-    color: colors.goldSoft,
+    color: colors.warning,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.6,
@@ -139,24 +145,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
-  chipsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 2,
-  },
-  metaChip: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  dot: {
-    color: colors.textMuted,
-    fontSize: 12,
-  },
   changelogPreview: {
-    backgroundColor: colors.goldMuted,
-    borderRadius: radii.sm,
+    backgroundColor: colors.warningMuted,
+    borderRadius: radii.inner,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
