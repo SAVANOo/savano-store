@@ -391,7 +391,11 @@ function renderCatalog(catalog) {
 
     const meta = document.createElement('span');
     meta.className = 'app-meta tabular';
-    meta.textContent = [app.category, `v${app.versionName}`, formatBytes(Number(app.sizeBytes))]
+    const nativeArtifact =
+      app.platforms?.windows || app.platforms?.linux || null;
+    const displayVersion = app.versionName || nativeArtifact?.versionName;
+    const displaySize = app.apkUrl ? app.sizeBytes : nativeArtifact?.sizeBytes;
+    meta.textContent = [app.category, displayVersion && `v${displayVersion}`, displaySize && formatBytes(Number(displaySize))]
       .filter(Boolean)
       .join(' • ');
 
@@ -405,10 +409,22 @@ function renderCatalog(catalog) {
     inspector.id = inspectorId;
 
     inspector.appendChild(createInspectorField('PACKAGE ID', String(app.packageId || 'N/A')));
-    inspector.appendChild(createInspectorField('APK SHA-256', String(app.sha256 || 'N/A')));
+    const artifactHashes = [
+      app.sha256 && app.apkUrl && ['APK SHA-256', app.sha256],
+      app.platforms?.windows?.sha256 && ['Windows SHA-256', app.platforms.windows.sha256],
+      app.platforms?.linux?.sha256 && ['Linux SHA-256', app.platforms.linux.sha256],
+    ].filter(Boolean);
+    for (const [label, hash] of artifactHashes) {
+      inspector.appendChild(createInspectorField(label, hash));
+    }
     if (app.signerSha256) {
       inspector.appendChild(createInspectorField('SIGNER SHA-256', String(app.signerSha256)));
     }
+    const hashToCopy =
+      app.sha256 ||
+      app.platforms?.windows?.sha256 ||
+      app.platforms?.linux?.sha256 ||
+      '';
 
     const copyBtn = document.createElement('button');
     copyBtn.type = 'button';
@@ -417,7 +433,7 @@ function renderCatalog(catalog) {
     copyBtn.addEventListener('click', async () => {
       try {
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-          await navigator.clipboard.writeText(String(app.sha256 || ''));
+          await navigator.clipboard.writeText(String(hashToCopy));
         }
         copyBtn.textContent = 'SHA-256 copiado';
         setTimeout(() => {
@@ -443,6 +459,28 @@ function renderCatalog(catalog) {
     });
     actions.appendChild(inspectBtn);
 
+    const safeWin = sanitizeHttpsUrl(app.platforms?.windows?.url);
+    if (safeWin) {
+      const winLink = document.createElement('a');
+      winLink.className = 'app-dl';
+      winLink.href = safeWin;
+      winLink.target = '_blank';
+      winLink.rel = 'noopener noreferrer';
+      winLink.textContent = 'Windows';
+      actions.appendChild(winLink);
+    }
+
+    const safeLinux = sanitizeHttpsUrl(app.platforms?.linux?.url);
+    if (safeLinux) {
+      const linuxLink = document.createElement('a');
+      linuxLink.className = 'app-inspect-btn';
+      linuxLink.href = safeLinux;
+      linuxLink.target = '_blank';
+      linuxLink.rel = 'noopener noreferrer';
+      linuxLink.textContent = 'Linux';
+      actions.appendChild(linuxLink);
+    }
+
     const safeApk = sanitizeHttpsUrl(app.apkUrl);
     if (safeApk) {
       const link = document.createElement('a');
@@ -459,7 +497,7 @@ function renderCatalog(catalog) {
     grid.appendChild(card);
   }
 
-  renderPhonePreviewApps(apps);
+  renderPhonePreviewApps(apps.filter((app) => sanitizeHttpsUrl(app.apkUrl)));
 }
 
 function renderCatalogError(onRetry) {
@@ -597,9 +635,31 @@ async function loadCatalog() {
   }
 }
 
+export function detectVisitorOs(userAgent = '') {
+  const ua = String(userAgent || '').toLowerCase();
+  if (ua.includes('android')) return 'android';
+  if (ua.includes('windows')) return 'windows';
+  if (ua.includes('linux')) return 'linux';
+  return 'windows';
+}
+
+function initPlatformDownloads() {
+  if (typeof navigator === 'undefined') return;
+  const os = detectVisitorOs(navigator.userAgent);
+  const winBtn = document.getElementById('storeWindowsBtn');
+  const apkBtn = document.getElementById('storeDownloadBtn');
+  const linuxBtn = document.getElementById('storeLinuxBtn');
+  if (!winBtn || !apkBtn || !linuxBtn) return;
+
+  winBtn.className = os === 'windows' ? 'btn-primary' : 'btn-secondary';
+  apkBtn.className = os === 'android' ? 'btn-primary' : 'btn-secondary';
+  linuxBtn.className = os === 'linux' ? 'btn-primary' : 'btn-secondary';
+}
+
 function init() {
   if (typeof document === 'undefined') return;
   injectSeasonalDecor();
+  initPlatformDownloads();
   initPhone3D();
   void loadCatalog();
 }

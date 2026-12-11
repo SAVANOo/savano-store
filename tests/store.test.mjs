@@ -6,6 +6,7 @@ import path from 'node:path';
 import { mergeManifestIntoCatalog } from '../scripts/publish-release.mjs';
 import { signCatalogContent, verifyCatalogContent } from '../scripts/sign-catalog.mjs';
 import {
+  detectVisitorOs,
   getActiveSeason as getActiveSeasonWeb,
   getEasterDate as getEasterDateWeb,
   isChristmasSeason as isChristmasSeasonWeb,
@@ -76,6 +77,10 @@ test('catalog/catalog.json possui entradas válidas para todos os apps publicado
   assert.ok(ids.includes('com.savanocine.app'));
 
   for (const app of catalog.apps) {
+    if (!app.apkUrl) {
+      assert.ok(app.platforms?.windows || app.platforms?.linux);
+      continue;
+    }
     assert.match(app.apkUrl, /^https:\/\//);
     assert.match(app.sha256, /^[a-f0-9]{64}$/);
     assert.match(app.signerSha256, /^[a-f0-9]{64}$/);
@@ -275,4 +280,17 @@ test('getEasterDate e getActiveSeason cobrem limites exatos das 6 datas anuais (
   }
   assert.equal(getActiveSeasonMobile(new Date(2026, 11, 25), '?season=off'), null);
   assert.equal(getActiveSeasonWeb(new Date(2026, 11, 25), '?season=off'), null);
+});
+
+test('detectVisitorOs identifica android, windows e linux e schema aceita apps nativos-only', () => {
+  assert.equal(detectVisitorOs('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'), 'windows');
+  assert.equal(detectVisitorOs('Mozilla/5.0 (Linux; Android 15)'), 'android');
+  assert.equal(detectVisitorOs('Mozilla/5.0 (X11; Ubuntu; Linux x86_64)'), 'linux');
+
+  const schema = JSON.parse(fs.readFileSync(path.resolve('catalog/catalog.schema.json'), 'utf8'));
+  const appSchema = schema.definitions.CatalogAppEntry;
+  assert.ok(appSchema.properties.platforms);
+  assert.ok(schema.definitions.PlatformArtifact.properties.executable);
+  assert.equal(appSchema.required.includes('apkUrl'), false);
+  assert.ok(appSchema.anyOf.some((branch) => branch.required.includes('platforms')));
 });

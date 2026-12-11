@@ -87,3 +87,16 @@ playbook/
    - Atualiza **apenas** a pasta gerenciada pelo playbook (ex.: `.savano-playbook/` e `.claude/skills/savano-*`), **sem sobrescrever** arquivos específicos do projeto como `AGENTS.md` local ou `docs/kanban.md`.
    - Abre (ou atualiza) um Pull Request no branch `chore/sync-savano-playbook` com o diff exato e referência ao commit de origem do `playbook`.
 4. Você (ou o agente na sessão daquele repo) revisa o PR e faz merge em 1 clique — garantindo padronização sem risco de quebrar customizações locais.
+
+---
+
+## 5. Savano Store Desktop (Tauri v2 — Windows & Linux) (`Rule 7.5` & `Rule 2.5`)
+
+### 5.1. Objetivo & Fronteira Arquitetural
+- Separar definitivamente **desenvolvimento (`savano-idp`)** de **distribuição para usuário final (`savano-store`)**.
+- Permitir que qualquer usuário baixe a **Savano Store Desktop** (Windows `.exe`/`.msi` e Linux `.AppImage`/`.tar.gz`) pela landing page, e por ela baixe, verifique `SHA-256`, instale em pasta isolada, atualize e **inicie** aplicativos do ecossistema (`Savano Cine`, `Vocabulando`, `Savano IDP`, etc.) com 1 clique.
+
+### 5.2. Restrições Técnicas & Segurança
+- **Retrocompatibilidade do catálogo:** `catalog/catalog.json` mantém `schemaVersion: 1` e adiciona o objeto opcional `platforms.{windows, linux}` por entrada (`url` HTTPS, `sha256`, `sizeBytes`, `format`, `executable`, `launchArgs[]`, `versionName`).
+- **Instalação isolada e anti-traversal:** arquivos são salvos apenas sob `%LOCALAPPDATA%\SavanoStore\apps\<id>` (Windows) ou `~/.local/share/savano-store/apps/<id>` (Linux). Extrações `.zip` validam contra `..` / path traversal; `launch_app` executa apenas o binário registrado dentro da pasta do app.
+- **Zero vazamento de segredos/erros:** `SafeErrorBoundary` na raiz React e erros amigáveis em `pt-BR`.

@@ -31,15 +31,18 @@
         "packageId",
         "name",
         "tagline",
-        "iconUrl",
         "versionName",
-        "versionCode",
-        "abi",
-        "apkUrl",
-        "sizeBytes",
-        "sha256",
         "releasedAt",
-        "changelog"
+        "changelog",
+        "iconUrl"
+      ],
+      "anyOf": [
+        {
+          "required": ["versionCode", "abi", "apkUrl", "sizeBytes", "sha256"]
+        },
+        {
+          "required": ["platforms"]
+        }
       ],
       "properties": {
         "packageId": {
@@ -112,6 +115,54 @@
         "minSdkVersion": {
           "type": "integer",
           "minimum": 21
+        },
+        "platforms": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "windows": { "$ref": "#/definitions/PlatformArtifact" },
+            "linux": { "$ref": "#/definitions/PlatformArtifact" }
+          }
+        }
+      }
+    },
+    "PlatformArtifact": {
+      "type": "object",
+      "required": ["url", "sha256", "sizeBytes", "format", "executable", "versionName"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "format": {
+          "type": "string",
+          "enum": ["exe", "msi", "zip", "appimage", "tar.gz"]
+        },
+        "executable": {
+          "type": "string",
+          "minLength": 1
+        },
+        "launchArgs": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "versionName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "releasedAt": {
+          "type": "string",
+          "format": "date-time"
         }
       }
     }

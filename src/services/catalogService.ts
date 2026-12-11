@@ -21,10 +21,37 @@ function assertSafeCatalogUrl(url: string): string {
   return normalized;
 }
 
-function isValidCatalog(data: unknown): data is StoreCatalog {
+function isAndroidCatalogApp(data: unknown): data is StoreCatalog['apps'][number] {
   if (!data || typeof data !== 'object') return false;
-  const candidate = data as Partial<StoreCatalog>;
-  return Array.isArray(candidate.apps);
+  const app = data as Partial<StoreCatalog['apps'][number]>;
+  return (
+    typeof app.packageId === 'string' &&
+    typeof app.name === 'string' &&
+    typeof app.tagline === 'string' &&
+    typeof app.iconUrl === 'string' &&
+    typeof app.versionName === 'string' &&
+    typeof app.versionCode === 'number' &&
+    Number.isInteger(app.versionCode) &&
+    typeof app.abi === 'string' &&
+    typeof app.apkUrl === 'string' &&
+    typeof app.sizeBytes === 'number' &&
+    Number.isFinite(app.sizeBytes) &&
+    app.sizeBytes > 0 &&
+    typeof app.sha256 === 'string' &&
+    /^[a-fA-F0-9]{64}$/.test(app.sha256) &&
+    typeof app.releasedAt === 'string' &&
+    Array.isArray(app.changelog)
+  );
+}
+
+function parseAndroidCatalog(data: unknown): StoreCatalog | null {
+  if (!data || typeof data !== 'object') return null;
+  const candidate = data as Partial<StoreCatalog> & { apps?: unknown[] };
+  if (!Array.isArray(candidate.apps)) return null;
+  return {
+    ...(data as StoreCatalog),
+    apps: candidate.apps.filter(isAndroidCatalogApp),
+  };
 }
 
 export async function getSavedCatalogUrl(): Promise<string> {
@@ -55,9 +82,9 @@ export async function loadCachedCatalog(): Promise<{
 
   if (rawCache) {
     try {
-      const parsed = JSON.parse(rawCache);
-      if (isValidCatalog(parsed)) {
-        return { catalog: parsed, lastSyncedAt, source: 'cache' };
+      const catalog = parseAndroidCatalog(JSON.parse(rawCache));
+      if (catalog) {
+        return { catalog, lastSyncedAt, source: 'cache' };
       }
     } catch {
       // Cache corrompido será substituído pelo catálogo embutido
@@ -93,17 +120,18 @@ export async function fetchRemoteCatalog(url: string): Promise<{
     }
 
     const data = await response.json();
-    if (!isValidCatalog(data)) {
+    const catalog = parseAndroidCatalog(data);
+    if (!catalog) {
       throw new Error('Formato de catalog.json inválido (campo apps[] ausente).');
     }
 
     const syncedAt = new Date().toISOString();
     await Promise.all([
-      AsyncStorage.setItem(STORAGE_KEYS.CATALOG_CACHE, JSON.stringify(data)),
+      AsyncStorage.setItem(STORAGE_KEYS.CATALOG_CACHE, JSON.stringify(catalog)),
       AsyncStorage.setItem(STORAGE_KEYS.LAST_SYNCED_AT, syncedAt),
     ]);
 
-    return { catalog: data, syncedAt };
+    return { catalog, syncedAt };
   } finally {
     clearTimeout(timeout);
   }

@@ -10,6 +10,10 @@ Roteiro operacional do projeto. Cada entrega é quebrada em cartões pequenos, o
 | :--- | :--- | :--- | :--- |
 | `S4-01` | P1 | **Auto-Atualização da Savano Store (`scripts/build-store-release.ps1`)** | Script de build + manifest + `gh release` pronto; pendente apenas publicar o primeiro APK release da própria loja |
 | `S4-02` | P2 | **Check Periódico em Background + Notificação Local** | Notificar quando Vocabulando, Savano Cine ou Savano Store tiverem atualização pendente |
+| `S7-01` | P0 | **Contrato Multiplataforma `platforms.{windows,linux}` no Catálogo** | `catalog/catalog.schema.json` e `tests/store.test.mjs` validam artefatos desktop retrocompatíveis |
+| `S7-02` | P0 | **Backend Rust Tauri v2 (`apps/desktop/src-tauri`)** | Download HTTPS com progresso, verificação `SHA-256`, extração segura, `launch_app` e `cargo test` verde |
+| `S7-03` | P0 | **UI Desktop *Studio Ink* (`apps/desktop/src`)** | Explorar/Biblioteca, Instalar/Atualizar/Abrir/Desinstalar, inspetor SHA-256, motor sazonal multi-datas e 0 violações WCAG AA |
+| `S7-04` | P0 | **Landing Multiplataforma (`index.html` + `site.js`) & Release Desktop `v1.1.0`** | Detecção de SO (Windows/Android/Linux), download direto do executável Windows e badges de plataforma |
 
 ---
 

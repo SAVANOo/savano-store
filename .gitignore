@@ -43,3 +43,6 @@ yarn-error.*
 /android
 modules/*/android/build/
 modules/*/android/.cxx/
+apps/desktop/dist/
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/

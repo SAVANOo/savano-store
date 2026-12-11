@@ -4,25 +4,28 @@
 
 A Savano Store consome um JSON único (`catalog.json`) hospedado em qualquer servidor estático (GitHub Pages, GitHub Raw, Cloudflare R2, S3 ou servidor próprio).
 
-Cada item de `apps[]` segue diretamente o formato `release-manifest.json` gerado pelos seus projetos:
+Cada item de `apps[]` pode distribuir Android, Windows/Linux ou mais de uma plataforma. Os campos Android seguem o formato `release-manifest.json`; apps nativos-only não precisam declarar APK:
 
 | Campo | Tipo | Obrigatório | Descrição |
 | --- | --- | --- | --- |
-| `packageId` | `string` | Sim | Application ID Android (ex.: `app.vocabulando`) |
+| `packageId` | `string` | Sim | Identificador estável do app na loja (para Android, use o Application ID, ex.: `app.vocabulando`) |
 | `name` | `string` | Sim | Nome de exibição do app |
 | `tagline` | `string` | Sim | Subtítulo curto editorial |
 | `iconUrl` | `string` | Sim | URL pública do ícone PNG/WebP |
 | `versionName` | `string` | Sim | Versão semântica exibida (ex.: `1.4.0`) |
-| `versionCode` | `number` | Sim | Inteiro monotônico usado para detectar atualizações |
-| `abi` | `string` | Sim | `universal`, `arm64-v8a`, `armeabi-v7a` ou `x86_64` |
-| `apkUrl` | `string` | Sim | URL direta de download do `.apk` assinado |
-| `sizeBytes` | `number` | Sim | Tamanho exato do `.apk` em bytes |
-| `sha256` | `string` | Sim | Hash SHA-256 em hex minúsculo (64 caracteres) |
+| `versionCode` | `number` | Android | Inteiro monotônico usado para detectar atualizações |
+| `abi` | `string` | Android | `universal`, `arm64-v8a`, `armeabi-v7a` ou `x86_64` |
+| `apkUrl` | `string` | Android | URL direta de download do `.apk` assinado |
+| `sizeBytes` | `number` | Android | Tamanho exato do `.apk` em bytes |
+| `sha256` | `string` | Android | Hash SHA-256 do APK em hex (64 caracteres) |
 | `releasedAt` | `string` | Sim | Data ISO-8601 da release |
 | `changelog` | `string[]` | Sim | Lista de novidades da versão |
 | `description` | `string` | Não | Descrição longa exibida na tela de detalhes |
 | `category` | `string` | Não | Categoria editorial (ex.: `Educação`, `Entretenimento`) |
 | `minSdkVersion` | `number` | Não | API Level mínimo do Android |
+| `platforms.windows` / `platforms.linux` | `object` | Desktop | Artefato com `url` HTTPS, `sha256`, `sizeBytes`, `format`, `executable` e `versionName`; `launchArgs` e `releasedAt` são opcionais |
+
+Uma entrada deve conter os campos Android ou ao menos um artefato em `platforms`. A loja Android ignora entradas sem APK; o cliente desktop só oferece instalação quando há artefato para o sistema atual. Não publique URLs privadas ou hashes fictícios: o link precisa ser baixável pelos usuários da loja.
 
 ## Publicando uma nova versão
 
