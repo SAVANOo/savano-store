@@ -373,3 +373,11 @@ test('cada cliente lista apenas apps com artefato para a própria plataforma', (
   );
   assert.deepEqual(filterDesktopCatalogApps(entries, 'android'), []);
 });
+
+test('o instalador Windows e o desinstalador usam o ícone Savano', () => {
+  const configPath = path.resolve('apps/desktop/src-tauri/tauri.conf.json');
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+
+  assert.equal(config.bundle.windows.nsis.installerIcon, 'icons/icon.ico');
+  assert.equal(config.bundle.windows.nsis.uninstallerIcon, 'icons/icon.ico');
+});

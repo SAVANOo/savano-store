@@ -361,6 +361,91 @@ fn install_or_update_app(
     Ok(record)
 }
 
+#[cfg(target_os = "windows")]
+fn quote_windows_arg(arg: &str) -> String {
+    let mut quoted = String::from("\"");
+    let mut backslashes = 0;
+
+    for character in arg.chars() {
+        match character {
+            '\\' => backslashes += 1,
+            '"' => {
+                quoted.push_str(&"\\".repeat(backslashes * 2 + 1));
+                quoted.push('"');
+                backslashes = 0;
+            }
+            _ => {
+                quoted.push_str(&"\\".repeat(backslashes));
+                quoted.push(character);
+                backslashes = 0;
+            }
+        }
+    }
+
+    quoted.push_str(&"\\".repeat(backslashes * 2));
+    quoted.push('"');
+    quoted
+}
+
+#[cfg(target_os = "windows")]
+fn launch_with_elevation(
+    executable: &Path,
+    args: &[String],
+    working_dir: &Path,
+) -> Result<(), String> {
+    use std::iter::once;
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+
+    let verb: Vec<u16> = "runas".encode_utf16().chain(once(0)).collect();
+    let executable_wide: Vec<u16> = executable
+        .as_os_str()
+        .encode_wide()
+        .chain(once(0))
+        .collect();
+    let working_dir_wide: Vec<u16> = working_dir
+        .as_os_str()
+        .encode_wide()
+        .chain(once(0))
+        .collect();
+    let params = args
+        .iter()
+        .map(|arg| quote_windows_arg(arg))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let params_wide: Vec<u16> = params.encode_utf16().chain(once(0)).collect();
+    let params_ptr = if args.is_empty() {
+        std::ptr::null()
+    } else {
+        params_wide.as_ptr()
+    };
+
+    // The `runas` verb asks Windows to show its native UAC consent prompt.
+    let result = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            verb.as_ptr(),
+            executable_wide.as_ptr(),
+            params_ptr,
+            working_dir_wide.as_ptr(),
+            1,
+        )
+    };
+
+    if result as usize <= 32 {
+        return if result as usize == 5 {
+            Err("A solicitação de administrador foi cancelada ou negada.".to_string())
+        } else {
+            Err(format!(
+                "O Windows não conseguiu solicitar elevação (código {}).",
+                result as usize
+            ))
+        };
+    }
+
+    Ok(())
+}
+
 #[tauri::command]
 fn launch_app(package_id: String) -> Result<(), String> {
     let pkg = sanitize_package_id(&package_id)?;
@@ -381,12 +466,22 @@ fn launch_app(package_id: String) -> Result<(), String> {
         return Err("Executável fora do diretório isolado da loja.".to_string());
     }
 
-    Command::new(&exec_canon)
+    let launch_result = Command::new(&exec_canon)
         .args(&record.launch_args)
         .current_dir(&install_root)
-        .spawn()
-        .map_err(|e| format!("Não foi possível iniciar o aplicativo: {e}"))?;
-    Ok(())
+        .spawn();
+
+    match launch_result {
+        Ok(_) => Ok(()),
+        Err(error) => {
+            #[cfg(target_os = "windows")]
+            if error.raw_os_error() == Some(740) {
+                return launch_with_elevation(&exec_canon, &record.launch_args, &install_root);
+            }
+
+            Err(format!("Não foi possível iniciar o aplicativo: {error}"))
+        }
+    }
 }
 
 #[tauri::command]
@@ -426,6 +521,17 @@ mod tests {
         assert!(sanitize_package_id("../evil").is_err());
         assert!(sanitize_package_id("com/evil").is_err());
         assert!(sanitize_package_id("").is_err());
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn quote_windows_arg_preserves_spaces_quotes_and_trailing_slashes() {
+        assert_eq!(quote_windows_arg("Driver Manager"), "\"Driver Manager\"");
+        assert_eq!(quote_windows_arg("say \"hello\""), "\"say \\\"hello\\\"\"");
+        assert_eq!(
+            quote_windows_arg("C:\\Program Files\\"),
+            "\"C:\\Program Files\\\\\""
+        );
     }
 
     #[test]
