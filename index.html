@@ -5,839 +5,908 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://raw.githubusercontent.com; connect-src 'self'; base-uri 'self'; form-action 'none';"
+    content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https://raw.githubusercontent.com; connect-src 'self'; base-uri 'self'; form-action 'none';"
   />
   <meta name="referrer" content="no-referrer" />
-  <title>Savano Store</title>
+  <title>Savano Store — Cofre de Apps Android</title>
   <link rel="icon" type="image/png" href="./assets/favicon.png" />
   <style>
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('./assets/fonts/sora-latin-400-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 500;
+      font-display: swap;
+      src: url('./assets/fonts/sora-latin-500-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 600;
+      font-display: swap;
+      src: url('./assets/fonts/sora-latin-600-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 700;
+      font-display: swap;
+      src: url('./assets/fonts/sora-latin-700-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 800;
+      font-display: swap;
+      src: url('./assets/fonts/sora-latin-800-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Fira Code';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('./assets/fonts/fira-code-latin-400-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Fira Code';
+      font-style: normal;
+      font-weight: 500;
+      font-display: swap;
+      src: url('./assets/fonts/fira-code-latin-500-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Fira Code';
+      font-style: normal;
+      font-weight: 600;
+      font-display: swap;
+      src: url('./assets/fonts/fira-code-latin-600-normal.woff2') format('woff2');
+    }
+
     :root {
       --bg: #050506;
-      --surface: rgba(18, 18, 21, 0.86);
-      --surface-solid: #121215;
+      --surface: #121215;
+      --surface-elevated: #18181D;
+      --surface-highlight: #1E1E24;
       --border: #232329;
-      --border-strong: #32323b;
-      --ivory: #f8fafc;
-      --muted: #a1a1aa;
-      --subtle: #71717a;
-      --green: #22c55e;
+      --border-strong: #2E2E36;
+      --ivory: #F8FAFC;
+      --muted: #A1A1AA;
+      --subtle: #9494A3;
+      --green: #22C55E;
+      --green-deep: #16A34A;
+      --green-muted: rgba(34, 197, 94, 0.14);
+      --warning: #F59E0B;
+      --warning-muted: rgba(245, 158, 11, 0.14);
+      --danger-text: #F87171;
+      --danger-muted: rgba(239, 68, 68, 0.14);
+      --radius-card: 22px;
+      --card-pad: 12px;
+      --radius-inner: 10px;
     }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-family: 'Sora', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);
       color: var(--ivory);
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
-    #bgCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      pointer-events: none;
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 12px;
+      background: var(--ivory);
+      color: #050506;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 13px;
+      z-index: 100;
+      text-decoration: none;
     }
-    .glow {
-      position: fixed;
-      top: -180px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 780px;
-      height: 420px;
-      background: radial-gradient(circle, rgba(34, 197, 94, 0.13) 0%, rgba(5, 5, 6, 0) 70%);
-      z-index: 0;
-      pointer-events: none;
-    }
-    .wrap {
-      position: relative;
-      z-index: 1;
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 24px 32px 72px;
+    .skip-link:focus {
+      left: 16px;
     }
 
-    nav {
+    :focus-visible {
+      outline: 2px solid var(--green);
+      outline-offset: 2px;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: 'Fira Code', monospace; }
+
+    .wrap {
+      position: relative;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 24px 72px;
+    }
+
+    nav.topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-bottom: 20px;
+      gap: 16px;
+      padding-bottom: 18px;
       border-bottom: 1px solid var(--border);
     }
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 11px;
+      gap: 12px;
       text-decoration: none;
       color: var(--ivory);
+      min-height: 44px;
     }
-    .brand img {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      border: 1px solid var(--border-strong);
+    .brand-logo-wrap {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
     }
-    .brand-name { font-weight: 800; font-size: 17px; letter-spacing: -0.3px; }
+    .brand-name {
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+    .seal-ribbon {
+      stroke-dasharray: 40 40;
+      stroke-dashoffset: 0;
+      animation: sealDraw 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes sealDraw {
+      from { stroke-dashoffset: 40; }
+      to { stroke-dashoffset: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .seal-ribbon {
+        animation: none;
+        stroke-dashoffset: 0;
+      }
+    }
+
     .nav-pill {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      padding: 7px 13px;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 16px;
       border-radius: 999px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-strong);
       background: var(--surface);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
       text-decoration: none;
     }
-    .nav-pill:hover { border-color: var(--ivory); color: var(--ivory); }
+    .nav-pill:hover {
+      border-color: var(--ivory);
+      color: var(--ivory);
+    }
+    .nav-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--green);
+    }
 
+    /* Hero */
     .hero {
-      padding: 52px 0 42px;
+      position: relative;
+      padding: 48px 0 40px;
       display: grid;
       grid-template-columns: 1.15fr 0.85fr;
-      gap: 40px;
+      gap: 44px;
       align-items: center;
     }
     @media (max-width: 860px) {
-      .hero { grid-template-columns: 1fr; padding: 36px 0 28px; }
+      .hero {
+        grid-template-columns: 1fr;
+        padding: 44px 0 28px;
+        gap: 32px;
+      }
     }
+    .hero h1 {
+      margin: 0 0 16px;
+      font-size: clamp(32px, 4.6vw, 50px);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+    }
+    .hero p.lead {
+      margin: 0 0 28px;
+      font-size: 16px;
+      color: var(--muted);
+      max-width: 54ch;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .btn-primary,
+    .btn-secondary {
+      min-height: 46px;
+      padding: 0 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--ivory);
+      color: #050506;
+      border: 1px solid var(--ivory);
+    }
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ivory);
+      border: 1px solid var(--border-strong);
+      font-weight: 600;
+    }
+    .btn-secondary:hover {
+      border-color: var(--ivory);
+    }
+
+    .seasonal-hero-stars {
+      position: absolute;
+      top: 18px;
+      right: 6px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Phone 3D Enxuto (<= 8 camadas) */
     .hero-preview {
       display: flex;
       flex-direction: column;
-      justify-content: center;
       align-items: center;
-      gap: 14px;
-      perspective: 1400px;
-      padding: 8px 0;
+      gap: 12px;
+      perspective: 1200px;
       user-select: none;
     }
     .phone-stage {
-      width: 260px;
-      height: 556px;
+      width: 264px;
+      height: 528px;
       position: relative;
       transform-style: preserve-3d;
-      transform: rotateY(-18deg) rotateX(5deg);
+      transform: rotateY(-14deg) rotateX(4deg);
       cursor: grab;
       touch-action: none;
-      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .phone-stage.dragging {
       cursor: grabbing;
       transition: none;
     }
+    @media (prefers-reduced-motion: reduce) {
+      .phone-stage {
+        transform: none;
+        transition: none;
+      }
+    }
     .phone-face {
       position: absolute;
       inset: 0;
-      border-radius: 42px;
+      border-radius: 38px;
       backface-visibility: hidden;
-    }
-    .phone-front, .phone-back {
       padding: 4px;
-      background: linear-gradient(145deg, #4b4b56 0%, #1c1c22 40%, #2d2d36 80%, #121216 100%);
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85);
+      background: linear-gradient(145deg, #3f3f48 0%, #19191f 55%, #111115 100%);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
     }
-    .phone-front { transform: translateZ(9px); }
-    .phone-back {
-      transform: rotateY(180deg) translateZ(9px);
-      transform-style: preserve-3d;
-    }
-    /* Camadas macicas de 0.5px geradas via JS para fechar 100% das quinas sem linhas */
+    .phone-front { transform: translateZ(6px); }
+    .phone-back { transform: rotateY(180deg) translateZ(6px); }
     .phone-core {
       position: absolute;
       inset: 0;
-      border-radius: 42px;
-      background: linear-gradient(145deg, #3c3c46, #1b1b22);
+      border-radius: 38px;
+      background: #1b1b22;
       pointer-events: none;
     }
-    .phone-side-t {
-      position: absolute;
-      left: 40px;
-      right: 40px;
-      top: -9px;
-      height: 18px;
-      transform: rotateX(90deg);
-      background: linear-gradient(180deg, #23232b, #4c4c58, #1c1c22);
-    }
-    .phone-side-b {
-      position: absolute;
-      left: 40px;
-      right: 40px;
-      bottom: -9px;
-      height: 18px;
-      transform: rotateX(-90deg);
-      background: linear-gradient(180deg, #1c1c22, #4c4c58, #23232b);
-    }
-    .phone-back-glass {
+    .phone-screen {
       width: 100%;
       height: 100%;
-      border-radius: 38px;
-      background: linear-gradient(160deg, #16161b 0%, #0d0d10 60%, #141419 100%);
-      border: 1px solid #26262e;
-      position: relative;
-      padding: 22px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transform-style: preserve-3d;
-    }
-    .cam-island {
-      position: absolute;
-      top: 22px;
-      left: 22px;
-      width: 64px;
-      height: 118px;
-      border-radius: 24px;
-      background: linear-gradient(145deg, #282832, #121217);
-      border: 1px solid #3c3c48;
-      box-shadow:
-        -6px 12px 24px rgba(0, 0, 0, 0.92),
-        0 0 0 1px rgba(255, 255, 255, 0.08) inset;
-      transform: translateZ(6px);
-      transform-style: preserve-3d;
+      border-radius: 34px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 14px 12px;
       display: flex;
       flex-direction: column;
-      align-items: center;
       justify-content: space-between;
-      padding: 10px 0;
-    }
-    .cam-island-stack {
-      position: absolute;
-      inset: 0;
-      border-radius: 24px;
-      background: linear-gradient(145deg, #282832, #121217);
-      pointer-events: none;
-    }
-    .cam-bump {
-      position: relative;
-      width: 42px;
-      height: 42px;
-      transform-style: preserve-3d;
-      transform: translateZ(6px);
-    }
-    .cam-stack {
-      position: absolute;
-      inset: 0;
-      border-radius: 999px;
-      background: linear-gradient(145deg, #4b4b58, #1c1c24);
-    }
-    .cam-lens {
-      position: relative;
-      width: 42px;
-      height: 42px;
-      border-radius: 999px;
-      background: radial-gradient(circle at 35% 35%, #243b32 0%, #090b0d 58%, #040405 100%);
-      border: 3px solid #444452;
-      box-shadow: 0 0 0 2px #101014 inset;
-      display: grid;
-      place-items: center;
-    }
-    .cam-lens::after {
-      content: "";
-      width: 14px;
-      height: 14px;
-      border-radius: 999px;
-      background: radial-gradient(circle at 30% 30%, rgba(34, 197, 94, 0.65), #06080a 72%);
-    }
-    .cam-flash {
-      position: absolute;
-      top: 74px;
-      left: 98px;
-      width: 12px;
-      height: 12px;
-      border-radius: 999px;
-      background: radial-gradient(circle, #fef3c7, #d97706);
-      border: 1px solid #2e2e36;
-      transform: translateZ(2px);
-    }
-    .back-logo {
-      width: 54px;
-      height: 54px;
-      opacity: 0.45;
-      transform: translateZ(1px);
-    }
-    .phone-side-r {
-      position: absolute;
-      top: 40px;
-      bottom: 40px;
-      right: -9px;
-      width: 18px;
-      transform: rotateY(90deg);
-      transform-style: preserve-3d;
-      background: linear-gradient(90deg, #23232b, #4c4c58, #1c1c22);
-    }
-    .phone-side-l {
-      position: absolute;
-      top: 40px;
-      bottom: 40px;
-      left: -9px;
-      width: 18px;
-      transform: rotateY(-90deg);
-      background: linear-gradient(90deg, #1c1c22, #4c4c58, #23232b);
-    }
-    .phone-btn-vol, .phone-btn-pwr {
-      position: absolute;
-      right: 4px;
-      width: 9px;
-      transform-style: preserve-3d;
-    }
-    .phone-btn-vol { top: 82px; height: 58px; }
-    .phone-btn-pwr { top: 158px; height: 38px; }
-    .btn-top-cap {
-      position: absolute;
-      inset: 0;
-      border-radius: 2px;
-      background: linear-gradient(90deg, #646474, #3a3a46);
-      border: 1px solid #767688;
-      transform: translateZ(3px);
-    }
-    .btn-wall-l, .btn-wall-r {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 3px;
-      background: #464654;
-    }
-    .btn-wall-l { left: -1.5px; transform: rotateY(-90deg) translateX(1.5px); }
-    .btn-wall-r { right: -1.5px; transform: rotateY(90deg) translateX(-1.5px); }
-    .btn-wall-t, .btn-wall-b {
-      position: absolute;
-      left: 0;
-      right: 0;
-      height: 3px;
-      background: #585868;
-    }
-    .btn-wall-t { top: -1.5px; transform: rotateX(90deg) translateY(1.5px); }
-    .btn-wall-b { bottom: -1.5px; transform: rotateX(-90deg) translateY(-1.5px); }
-    .phone-screen {
-      position: relative;
-      height: 100%;
-      background: #050506;
-      border-radius: 38px;
-      padding: 14px 14px 10px;
-      border: 5px solid #0b0b0e;
       overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .phone-top-group {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .phone-screen::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(125deg, rgba(255, 255, 255, 0.06) 0%, transparent 42%);
-      pointer-events: none;
     }
     .phone-statusbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       font-size: 10px;
-      font-weight: 600;
-      color: var(--muted);
-      padding: 0 4px 2px;
+      color: var(--subtle);
+      padding: 0 4px 8px;
     }
     .phone-camera {
-      width: 9px;
-      height: 9px;
+      width: 44px;
+      height: 12px;
       border-radius: 999px;
-      background: #141418;
-      border: 1px solid #26262e;
+      background: #0d0d10;
+      border: 1px solid #222229;
     }
     .phone-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-top: 2px;
+      margin-bottom: 10px;
     }
     .phone-brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 800;
     }
     .phone-brand img {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-    }
-    .phone-brand span {
-      font-size: 15px;
-      font-weight: 800;
-      letter-spacing: -0.3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
     }
     .phone-refresh {
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       border-radius: 999px;
-      border: 1px solid #2e2e36;
-      background: #121215;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
       display: grid;
       place-items: center;
-      font-size: 12px;
       color: var(--ivory);
     }
     .phone-search {
-      background: #121215;
-      border: 1px solid #232329;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
       border-radius: 10px;
       padding: 7px 10px;
       font-size: 10px;
       color: var(--subtle);
+      margin-bottom: 8px;
     }
     .phone-chips {
       display: flex;
       gap: 6px;
+      margin-bottom: 10px;
     }
     .phone-chip {
       font-size: 9px;
-      font-weight: 700;
+      font-weight: 600;
       padding: 4px 9px;
       border-radius: 999px;
-      background: #121215;
-      border: 1px solid #232329;
+      background: var(--surface);
+      border: 1px solid var(--border);
       color: var(--muted);
     }
     .phone-chip.active {
       background: var(--ivory);
-      border-color: var(--ivory);
       color: #050506;
+      border-color: var(--ivory);
+    }
+    .phone-apps-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .phone-card {
-      background: #121215;
-      border: 1px solid #232329;
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 10px;
+      padding: 9px;
+      display: grid;
+      gap: 7px;
     }
     .phone-card-top {
       display: flex;
-      gap: 9px;
       align-items: center;
-      margin-bottom: 8px;
+      gap: 8px;
     }
     .phone-card-top img {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
-      object-fit: cover;
-      background: #18181d;
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
     }
     .phone-card-top strong {
       display: block;
-      font-size: 12px;
+      font-size: 11px;
       line-height: 1.2;
     }
     .phone-card-top span {
-      font-size: 10px;
-      color: var(--muted);
+      display: block;
+      font-size: 9px;
+      color: var(--subtle);
     }
     .phone-card-foot {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      padding-top: 7px;
-      border-top: 1px solid #232329;
-      font-size: 9.5px;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+      padding-top: 6px;
+      font-size: 9px;
       color: var(--subtle);
     }
     .phone-btn {
       background: var(--ivory);
       color: #050506;
-      font-size: 10px;
       font-weight: 700;
-      padding: 4px 11px;
+      font-size: 9px;
+      padding: 3px 9px;
       border-radius: 999px;
-    }
-    .phone-btn.green {
-      background: var(--green);
-      color: #031409;
     }
     .phone-tabs {
       display: flex;
       justify-content: space-around;
+      border-top: 1px solid var(--border);
       padding-top: 8px;
-      margin-top: 6px;
-      border-top: 1px solid #232329;
       font-size: 10px;
       font-weight: 600;
       color: var(--subtle);
     }
     .phone-tabs .active { color: var(--ivory); }
-    .phone-gesture {
-      width: 72px;
-      height: 3px;
+    .phone-back-glass {
+      width: 100%;
+      height: 100%;
+      border-radius: 34px;
+      background: linear-gradient(160deg, #16161b 0%, #0d0d10 100%);
+      border: 1px solid #26262e;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+    .cam-island {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      width: 54px;
+      height: 98px;
+      border-radius: 20px;
+      background: #141419;
+      border: 1px solid #2e2e38;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+    }
+    .cam-lens {
+      width: 34px;
+      height: 34px;
       border-radius: 999px;
-      background: #3f3f46;
-      margin: 6px auto 0;
+      background: #070709;
+      border: 2px solid #3c3c48;
+    }
+    .back-logo {
+      width: 68px;
+      height: 68px;
+      opacity: 0.9;
     }
     .phone-hint {
-      font-size: 11px;
-      color: var(--subtle);
-      letter-spacing: 0.3px;
-    }
-    .status-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
       font-size: 12px;
-      font-weight: 600;
-      color: var(--ivory);
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      padding: 5px 12px;
-      border-radius: 999px;
-      margin-bottom: 20px;
+      color: var(--subtle);
     }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 999px;
-      background: var(--green);
-      box-shadow: 0 0 10px var(--green);
-    }
-    h1 {
-      font-size: clamp(34px, 5.5vw, 52px);
-      line-height: 1.06;
-      letter-spacing: -1.4px;
-      margin: 0 0 16px;
-    }
-    .lead {
-      color: var(--muted);
-      font-size: 17px;
-      margin: 0 0 28px;
-      max-width: 560px;
-    }
-    .cta-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-    }
-    .btn-primary {
-      background: var(--ivory);
-      color: #050506;
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 14px;
-      padding: 13px 22px;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      transition: transform 0.15s ease, opacity 0.15s ease;
-    }
-    .btn-primary:hover { opacity: 0.92; transform: translateY(-1px); }
-    .btn-secondary {
-      background: var(--surface);
-      color: var(--ivory);
-      border: 1px solid var(--border-strong);
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 14px;
-      padding: 12px 20px;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      transition: border-color 0.15s ease, transform 0.15s ease;
-    }
-    .btn-secondary:hover { border-color: var(--ivory); transform: translateY(-1px); }
 
-    .flow-strip {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      border: 1px solid var(--border);
-      background: var(--surface);
-      backdrop-filter: blur(8px);
-      border-radius: 16px;
-      overflow: hidden;
-      margin: 12px 0 48px;
+    /* Catálogo */
+    .catalog-section {
+      padding-top: 12px;
     }
-    @media (max-width: 720px) {
-      .flow-strip { grid-template-columns: 1fr; }
-    }
-    .flow-item {
-      padding: 18px 20px;
-      border-right: 1px solid var(--border);
-    }
-    .flow-item:last-child { border-right: none; }
-    @media (max-width: 720px) {
-      .flow-item { border-right: none; border-bottom: 1px solid var(--border); }
-      .flow-item:last-child { border-bottom: none; }
-    }
-    .flow-label {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      color: var(--green);
-      text-transform: uppercase;
-      margin-bottom: 4px;
-    }
-    .flow-title { font-size: 15px; font-weight: 700; margin: 0 0 4px; }
-    .flow-desc { font-size: 13px; color: var(--muted); margin: 0; }
-
     .section-head {
       display: flex;
-      justify-content: space-between;
       align-items: baseline;
-      margin-bottom: 14px;
+      justify-content: space-between;
       gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
     }
-    .section-head h2 { font-size: 18px; margin: 0; letter-spacing: -0.3px; }
-    .section-head span { font-size: 12px; color: var(--subtle); }
+    .section-head h2 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    #catalogStatus {
+      font-size: 13px;
+      color: var(--subtle);
+    }
 
     .apps-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 16px;
+      align-items: start;
     }
     .app-card {
       background: var(--surface);
-      backdrop-filter: blur(8px);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
+      border-radius: var(--radius-card);
+      padding: var(--card-pad);
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      transition: border-color 0.15s ease;
+      gap: 12px;
+      min-height: 196px;
     }
-    .app-card:hover { border-color: var(--border-strong); }
-    .app-top { display: flex; gap: 14px; align-items: center; }
+    .app-top {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
     .app-icon {
-      width: 52px;
-      height: 52px;
-      border-radius: 13px;
-      border: 1px solid var(--border);
-      background: var(--surface-solid);
+      width: 56px;
+      height: 56px;
+      border-radius: var(--radius-inner);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-highlight);
       object-fit: cover;
       flex-shrink: 0;
     }
-    .app-name { font-size: 16px; font-weight: 700; margin: 0 0 3px; }
-    .app-tagline { font-size: 13px; color: var(--muted); margin: 0; }
+    .app-name {
+      margin: 0 0 4px;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .app-tagline {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
     .app-foot {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      margin-top: auto;
       padding-top: 10px;
       border-top: 1px solid var(--border);
-    }
-    .app-meta { font-size: 12px; color: var(--subtle); }
-    .app-dl {
-      background: var(--ivory);
-      color: #050506;
-      text-decoration: none;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 7px 14px;
-      border-radius: 999px;
-    }
-
-    footer {
-      margin-top: 64px;
-      padding-top: 20px;
-      border-top: 1px solid var(--border);
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .app-meta {
       font-size: 12px;
       color: var(--subtle);
     }
-    footer a { color: var(--muted); text-decoration: none; }
+    .app-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .app-inspect-btn,
+    .app-dl {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .app-inspect-btn {
+      background: var(--surface-highlight);
+      color: var(--ivory);
+      border: 1px solid var(--border-strong);
+    }
+    .app-inspect-btn:hover {
+      border-color: var(--ivory);
+    }
+    .app-dl {
+      background: var(--ivory);
+      color: #050506;
+      border: 1px solid var(--ivory);
+      font-weight: 700;
+    }
+    .app-dl:hover {
+      opacity: 0.9;
+    }
+
+    /* Inspetor SHA-256 */
+    .inspector-panel {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-inner);
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+    .inspector-panel[hidden] {
+      display: none;
+    }
+    .inspector-row {
+      display: grid;
+      gap: 4px;
+    }
+    .inspector-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--subtle);
+    }
+    .inspector-code {
+      font-family: 'Fira Code', monospace;
+      font-size: 12px;
+      color: var(--green);
+      word-break: break-all;
+      background: var(--surface);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .inspector-copy-btn {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-highlight);
+      color: var(--ivory);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      justify-self: start;
+    }
+    .inspector-copy-btn:hover {
+      border-color: var(--green);
+    }
+
+    /* Skeleton & Erro */
+    .skeleton-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: var(--card-pad);
+      min-height: 196px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .skel-bar {
+      background: var(--surface-highlight);
+      border-radius: 6px;
+    }
+    .error-state {
+      grid-column: 1 / -1;
+      background: var(--danger-muted);
+      border: 1px solid #EF4444;
+      border-radius: var(--radius-card);
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .error-state p {
+      margin: 0;
+      color: var(--ivory);
+      font-size: 14px;
+    }
+    .retry-btn {
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1px solid #EF4444;
+      background: var(--surface);
+      color: var(--danger-text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    footer {
+      margin-top: 56px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--subtle);
+    }
+    footer a {
+      color: var(--muted);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
     footer a:hover { color: var(--ivory); }
   </style>
 </head>
 <body>
-  <canvas id="bgCanvas" aria-hidden="true"></canvas>
-  <div class="glow" aria-hidden="true"></div>
+  <a class="skip-link" href="#main-content">Pular para o conteúdo principal</a>
 
   <div class="wrap">
-    <nav>
-      <a class="brand" href="./">
-        <img src="./assets/icon.png" alt="Savano Store" />
-        <span class="brand-name">Savano Store</span>
-      </a>
-      <a class="nav-pill" href="https://github.com/SAVANOo/savano-store/releases" target="_blank" rel="noopener noreferrer">
-        <span class="dot"></span>
-        v1.0.0
-      </a>
-    </nav>
-
-    <header class="hero">
-      <div>
-        <div class="status-tag">
-          <span class="dot"></span>
-          Disponível para Android
-        </div>
-        <h1>Seus apps Savano em um único lugar.</h1>
-        <p class="lead">
-          Instale a Savano Store uma única vez no seu celular. A partir daí, você baixa o Vocabulando, o Savano Cine e recebe todas as atualizações direto pelo app.
-        </p>
-        <div class="cta-row">
-          <a
-            id="storeDownloadBtn"
-            class="btn-primary"
-            href="https://github.com/SAVANOo/savano-store/releases/download/v1.0.0/savano-store-v1.0.0-arm64-v8a.apk"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3v12m0 0l-5-5m5 5l5-5" />
-              <path d="M4 19h16" />
+    <header>
+      <nav class="topbar" aria-label="Navegação principal">
+        <a class="brand" href="./">
+          <span class="brand-logo-wrap" id="brandLogoWrap">
+            <svg width="38" height="38" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <polygon points="32,10 51,20 32,30 13,20" fill="#F8FAFC" stroke="#050506" stroke-width="1.5" stroke-linejoin="round" />
+              <polygon points="13,20 32,30 32,52 13,42" fill="#18181D" stroke="#2E2E36" stroke-width="1.5" stroke-linejoin="round" />
+              <polygon points="51,20 32,30 32,52 51,42" fill="#121215" stroke="#2E2E36" stroke-width="1.5" stroke-linejoin="round" />
+              <path class="seal-ribbon" d="M22.5 15L41.5 25V38" stroke="#22C55E" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M26 30L19 26.5V31.5L26 35V40L19 36.5" stroke="#F8FAFC" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
-            Baixar Savano Store (APK)
-          </a>
-          <a
-            class="btn-secondary"
-            href="https://github.com/SAVANOo/savano-store"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
-            </svg>
-            Conhecer o Repositório
-          </a>
-        </div>
-      </div>
+          </span>
+          <span class="brand-name">Savano Store</span>
+        </a>
+        <a class="nav-pill tabular" href="https://github.com/SAVANOo/savano-store/releases" target="_blank" rel="noopener noreferrer">
+          <span class="nav-dot" aria-hidden="true"></span>
+          v1.0.0
+        </a>
+      </nav>
+    </header>
 
-      <div class="hero-preview" aria-hidden="true">
-        <div class="phone-stage" id="phone3d">
-          <div class="phone-side-t"></div>
-          <div class="phone-side-b"></div>
-          <div class="phone-side-l"></div>
-          <div class="phone-side-r">
-            <div class="phone-btn-vol">
-              <div class="btn-wall-l"></div>
-              <div class="btn-wall-r"></div>
-              <div class="btn-wall-t"></div>
-              <div class="btn-wall-b"></div>
-              <div class="btn-top-cap"></div>
-            </div>
-            <div class="phone-btn-pwr">
-              <div class="btn-wall-l"></div>
-              <div class="btn-wall-r"></div>
-              <div class="btn-wall-t"></div>
-              <div class="btn-wall-b"></div>
-              <div class="btn-top-cap"></div>
-            </div>
+    <main id="main-content">
+      <section class="hero" id="heroSection" aria-labelledby="hero-title">
+        <div>
+          <h1 id="hero-title">Seus apps Savano em um único lugar.</h1>
+          <p class="lead">
+            Instale a Savano Store uma única vez no Android. Baixe o Vocabulando, o Savano Cine e o Media Box com verificação automática de SHA-256 e certificado de assinatura.
+          </p>
+          <div class="cta-row">
+            <a
+              id="storeDownloadBtn"
+              class="btn-primary"
+              href="https://github.com/SAVANOo/savano-store/releases/download/v1.0.0/savano-store-v1.0.0-arm64-v8a.apk"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12m0 0l-5-5m5 5l5-5" />
+                <path d="M4 19h16" />
+              </svg>
+              Baixar Savano Store (APK)
+            </a>
+            <a
+              class="btn-secondary"
+              href="https://github.com/SAVANOo/savano-store"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+              </svg>
+              Conhecer o Repositório
+            </a>
           </div>
+        </div>
 
-          <div class="phone-face phone-front">
-            <div class="phone-screen">
-              <div class="phone-top-group">
-                <div class="phone-statusbar">
-                  <span>12:30</span>
-                  <div class="phone-camera"></div>
-                  <span>5G • 67%</span>
-                </div>
-                <div class="phone-head">
-                  <div class="phone-brand">
-                    <img src="./assets/icon.png" alt="" />
-                    <span>Savano Store</span>
+        <div class="hero-preview" aria-hidden="true">
+          <div class="phone-stage" id="phone3d">
+            <div class="phone-core"></div>
+            <div class="phone-face phone-front">
+              <div class="phone-screen">
+                <div>
+                  <div class="phone-statusbar tabular">
+                    <span>12:30</span>
+                    <div class="phone-camera"></div>
+                    <span>5G • 84%</span>
                   </div>
-                  <div style="display:flex;align-items:center;gap:6px">
-                    <span class="dot"></span>
-                    <span class="phone-refresh">↻</span>
+                  <div class="phone-head">
+                    <div class="phone-brand">
+                      <img src="./assets/icon.png" alt="" />
+                      <span>Savano Store</span>
+                    </div>
+                    <span class="phone-refresh">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                        <path d="M21 3v6h-6" />
+                      </svg>
+                    </span>
                   </div>
-                </div>
-                <div class="phone-search">Buscar aplicativo ou categoria...</div>
-                <div class="phone-chips">
-                  <span class="phone-chip active">Todos</span>
-                  <span class="phone-chip">Atualizações</span>
-                  <span class="phone-chip">Instalados</span>
-                </div>
-                <div id="phoneAppsList" style="display:flex;flex-direction:column;gap:9px">
-                  <div class="phone-card">
-                    <div class="phone-card-top">
-                      <img src="https://raw.githubusercontent.com/SAVANOo/vocabulando/main/apps/mobile/assets/logo.png" alt="" />
-                      <div>
-                        <strong>Vocabulando</strong>
-                        <span>Baralho diário PT-BR offline</span>
+                  <div class="phone-search">Buscar aplicativo ou categoria...</div>
+                  <div class="phone-chips">
+                    <span class="phone-chip active">Todos</span>
+                    <span class="phone-chip">Atualizações</span>
+                    <span class="phone-chip">Instalados</span>
+                  </div>
+                  <div class="phone-apps-list" id="phoneAppsList">
+                    <div class="phone-card">
+                      <div class="phone-card-top">
+                        <img src="https://raw.githubusercontent.com/SAVANOo/vocabulando/main/apps/mobile/assets/logo.png" alt="" />
+                        <div>
+                          <strong>Vocabulando</strong>
+                          <span>Domine novas palavras todos os dias</span>
+                        </div>
+                      </div>
+                      <div class="phone-card-foot tabular">
+                        <span>Educação • v1.0.2</span>
+                        <span class="phone-btn">Instalar</span>
                       </div>
                     </div>
-                    <div class="phone-card-foot">
-                      <span>Educação • v1.0.0</span>
-                      <span class="phone-btn">Instalar</span>
-                    </div>
-                  </div>
-                  <div class="phone-card" style="border-color:#22c55e">
-                    <div class="phone-card-top">
-                      <img src="https://raw.githubusercontent.com/SAVANOo/savano-cine/main/public/icon-512.png" alt="" />
-                      <div>
-                        <strong>Savano Cine</strong>
-                        <span>Streaming local e legendas</span>
-                      </div>
-                    </div>
-                    <div class="phone-card-foot">
-                      <span>Entretenimento • v1.0.0</span>
-                      <span class="phone-btn green">Atualizar</span>
-                    </div>
                   </div>
                 </div>
-              </div>
-              <div>
                 <div class="phone-tabs">
                   <span class="active">Explorar</span>
                   <span>Ajustes</span>
                 </div>
-                <div class="phone-gesture"></div>
+              </div>
+            </div>
+            <div class="phone-face phone-back">
+              <div class="phone-back-glass">
+                <div class="cam-island">
+                  <div class="cam-lens"></div>
+                  <div class="cam-lens"></div>
+                </div>
+                <img class="back-logo" src="./assets/splash-icon.png" alt="" />
               </div>
             </div>
           </div>
+          <span class="phone-hint">Arraste para girar ou clique para virar</span>
+        </div>
+      </section>
 
-          <div class="phone-face phone-back">
-            <div class="phone-back-glass">
-              <div class="cam-island" id="camIsland3d">
-                <div class="cam-bump">
-                  <div class="cam-lens"></div>
-                </div>
-                <div class="cam-bump">
-                  <div class="cam-lens"></div>
-                </div>
+      <section class="catalog-section" aria-labelledby="catalog-heading">
+        <div class="section-head">
+          <h2 id="catalog-heading">Disponíveis na loja</h2>
+          <span id="catalogStatus" class="tabular" aria-live="polite">Carregando catálogo...</span>
+        </div>
+        <div class="apps-grid" id="appsGrid">
+          <div class="skeleton-card" aria-hidden="true">
+            <div class="app-top">
+              <div class="skel-bar" style="width:56px;height:56px;border-radius:10px;"></div>
+              <div style="flex:1;display:grid;gap:8px;">
+                <div class="skel-bar" style="width:48%;height:16px;"></div>
+                <div class="skel-bar" style="width:86%;height:12px;"></div>
               </div>
-              <div class="cam-flash"></div>
-              <img class="back-logo" src="./assets/splash-icon.png" alt="" />
             </div>
+            <div class="skel-bar" style="width:100%;height:44px;border-radius:999px;"></div>
+          </div>
+          <div class="skeleton-card" aria-hidden="true">
+            <div class="app-top">
+              <div class="skel-bar" style="width:56px;height:56px;border-radius:10px;"></div>
+              <div style="flex:1;display:grid;gap:8px;">
+                <div class="skel-bar" style="width:52%;height:16px;"></div>
+                <div class="skel-bar" style="width:78%;height:12px;"></div>
+              </div>
+            </div>
+            <div class="skel-bar" style="width:100%;height:44px;border-radius:999px;"></div>
+          </div>
+          <div class="skeleton-card" aria-hidden="true">
+            <div class="app-top">
+              <div class="skel-bar" style="width:56px;height:56px;border-radius:10px;"></div>
+              <div style="flex:1;display:grid;gap:8px;">
+                <div class="skel-bar" style="width:44%;height:16px;"></div>
+                <div class="skel-bar" style="width:82%;height:12px;"></div>
+              </div>
+            </div>
+            <div class="skel-bar" style="width:100%;height:44px;border-radius:999px;"></div>
           </div>
         </div>
-        <span class="phone-hint">Arraste para girar 360° ou clique para virar</span>
-      </div>
-    </header>
-
-    <div class="flow-strip">
-      <div class="flow-item">
-        <div class="flow-label">01 • Primeira vez</div>
-        <h3 class="flow-title">Baixe o APK acima</h3>
-        <p class="flow-desc">Toque no botão de download para salvar o instalador no celular.</p>
-      </div>
-      <div class="flow-item">
-        <div class="flow-label">02 • Permissão Android</div>
-        <h3 class="flow-title">Autorize a instalação</h3>
-        <p class="flow-desc">Ao abrir o arquivo, permita a instalação quando o Android solicitar.</p>
-      </div>
-      <div class="flow-item">
-        <div class="flow-label">03 • Tudo automático</div>
-        <h3 class="flow-title">Atualize dentro do app</h3>
-        <p class="flow-desc">Novas versões da loja e dos seus apps chegam direto por lá.</p>
-      </div>
-    </div>
-
-    <section>
-      <div class="section-head">
-        <h2>Disponíveis na loja</h2>
-        <span id="catalogStatus">Carregando...</span>
-      </div>
-      <div class="apps-grid" id="appsGrid"></div>
-    </section>
+      </section>
+    </main>
 
     <footer>
       <span>
@@ -846,7 +915,7 @@
       </span>
       <span>
         <a href="https://github.com/SAVANOo/savano-store" target="_blank" rel="noopener noreferrer">SAVANOo/savano-store</a>
-        &nbsp;•&nbsp;
+        •
         <a href="https://github.com/SAVANOo/savano-store/releases" target="_blank" rel="noopener noreferrer">Releases</a>
       </span>
     </footer>
