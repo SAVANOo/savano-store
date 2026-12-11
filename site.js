@@ -645,7 +645,7 @@ export function detectVisitorOs(userAgent = '') {
 
 const PLATFORM_DOWNLOADS = {
   windows: {
-    label: 'Baixar para Windows (.exe)',
+    label: 'Baixar v1.1.2 para Windows (.exe)',
     href: 'https://github.com/SAVANOo/savano-store/releases/download/v1.1.2/savano-store-desktop-v1.1.2-windows-x64-setup.exe',
   },
   android: {

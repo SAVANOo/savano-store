@@ -289,7 +289,7 @@ test('detectVisitorOs identifica android, windows e linux e schema aceita apps n
   assert.equal(detectVisitorOs('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'), 'windows');
   assert.equal(detectVisitorOs('Mozilla/5.0 (Linux; Android 15)'), 'android');
   assert.equal(detectVisitorOs('Mozilla/5.0 (X11; Ubuntu; Linux x86_64)'), 'linux');
-  assert.equal(getPrimaryDownload('windows').label, 'Baixar para Windows (.exe)');
+  assert.equal(getPrimaryDownload('windows').label, 'Baixar v1.1.2 para Windows (.exe)');
   assert.equal(getPrimaryDownload('android').label, 'Baixar APK Android');
   assert.equal(getPrimaryDownload('linux').label, 'Ver opções Linux');
 
@@ -297,6 +297,7 @@ test('detectVisitorOs identifica android, windows e linux e schema aceita apps n
   assert.match(index, /id="storePrimaryDownloadBtn"/);
   assert.match(index, /id="storeDownloadOptions"/);
   assert.match(index, /aria-label="Mostrar outras opções de download"/);
+  assert.match(index, /Windows v1\.1\.2 \(\.exe\)/);
 
   const schema = JSON.parse(fs.readFileSync(path.resolve('catalog/catalog.schema.json'), 'utf8'));
   const appSchema = schema.definitions.CatalogAppEntry;
