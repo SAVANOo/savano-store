@@ -7,6 +7,7 @@ import { mergeManifestIntoCatalog } from '../scripts/publish-release.mjs';
 import { signCatalogContent, verifyCatalogContent } from '../scripts/sign-catalog.mjs';
 import {
   detectVisitorOs,
+  getPrimaryDownload,
   getActiveSeason as getActiveSeasonWeb,
   getEasterDate as getEasterDateWeb,
   isChristmasSeason as isChristmasSeasonWeb,
@@ -286,6 +287,14 @@ test('detectVisitorOs identifica android, windows e linux e schema aceita apps n
   assert.equal(detectVisitorOs('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'), 'windows');
   assert.equal(detectVisitorOs('Mozilla/5.0 (Linux; Android 15)'), 'android');
   assert.equal(detectVisitorOs('Mozilla/5.0 (X11; Ubuntu; Linux x86_64)'), 'linux');
+  assert.equal(getPrimaryDownload('windows').label, 'Baixar para Windows (.exe)');
+  assert.equal(getPrimaryDownload('android').label, 'Baixar APK Android');
+  assert.equal(getPrimaryDownload('linux').label, 'Ver opções Linux');
+
+  const index = fs.readFileSync(path.resolve('index.html'), 'utf8');
+  assert.match(index, /id="storePrimaryDownloadBtn"/);
+  assert.match(index, /id="storeDownloadOptions"/);
+  assert.match(index, /aria-label="Mostrar outras opções de download"/);
 
   const schema = JSON.parse(fs.readFileSync(path.resolve('catalog/catalog.schema.json'), 'utf8'));
   const appSchema = schema.definitions.CatalogAppEntry;

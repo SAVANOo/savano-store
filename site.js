@@ -643,17 +643,41 @@ export function detectVisitorOs(userAgent = '') {
   return 'windows';
 }
 
+const PLATFORM_DOWNLOADS = {
+  windows: {
+    label: 'Baixar para Windows (.exe)',
+    href: 'https://github.com/SAVANOo/savano-store/releases/download/v1.1.0/savano-store-desktop-v1.1.0-windows-x64.exe',
+  },
+  android: {
+    label: 'Baixar APK Android',
+    href: 'https://github.com/SAVANOo/savano-store/releases/download/v1.0.1/savano-store-v1.0.1-universal.apk',
+  },
+  linux: {
+    label: 'Ver opções Linux',
+    href: 'https://github.com/SAVANOo/savano-store/releases/tag/v1.1.0',
+  },
+};
+
+export function getPrimaryDownload(os) {
+  const platform = Object.hasOwn(PLATFORM_DOWNLOADS, os) ? os : 'windows';
+  return { platform, ...PLATFORM_DOWNLOADS[platform] };
+}
+
 function initPlatformDownloads() {
   if (typeof navigator === 'undefined') return;
   const os = detectVisitorOs(navigator.userAgent);
-  const winBtn = document.getElementById('storeWindowsBtn');
-  const apkBtn = document.getElementById('storeDownloadBtn');
-  const linuxBtn = document.getElementById('storeLinuxBtn');
-  if (!winBtn || !apkBtn || !linuxBtn) return;
+  const download = getPrimaryDownload(os);
+  const primaryButton = document.getElementById('storePrimaryDownloadBtn');
+  const primaryLabel = document.getElementById('storePrimaryDownloadLabel');
+  const options = document.getElementById('storeDownloadOptions');
+  if (!primaryButton || !primaryLabel || !options) return;
 
-  winBtn.className = os === 'windows' ? 'btn-primary' : 'btn-secondary';
-  apkBtn.className = os === 'android' ? 'btn-primary' : 'btn-secondary';
-  linuxBtn.className = os === 'linux' ? 'btn-primary' : 'btn-secondary';
+  primaryButton.href = download.href;
+  primaryButton.dataset.platform = download.platform;
+  primaryLabel.textContent = download.label;
+  for (const option of options.querySelectorAll('[data-platform]')) {
+    option.hidden = option.dataset.platform === download.platform;
+  }
 }
 
 function init() {

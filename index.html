@@ -235,7 +235,73 @@
     .cta-row {
       display: flex;
       flex-wrap: wrap;
+      align-items: flex-start;
       gap: 12px;
+    }
+    .download-picker {
+      display: inline-flex;
+      position: relative;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .download-options {
+      position: relative;
+    }
+    .download-options summary {
+      display: inline-flex;
+      width: 46px;
+      height: 46px;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ivory);
+      cursor: pointer;
+      list-style: none;
+    }
+    .download-options summary::-webkit-details-marker {
+      display: none;
+    }
+    .download-options summary:hover,
+    .download-options[open] summary {
+      border-color: var(--ivory);
+    }
+    .download-options summary:focus-visible,
+    .download-options-menu a:focus-visible {
+      outline: 2px solid var(--ivory);
+      outline-offset: 3px;
+    }
+    .download-options-menu {
+      position: absolute;
+      z-index: 20;
+      top: calc(100% + 8px);
+      right: 0;
+      display: grid;
+      min-width: 190px;
+      gap: 4px;
+      padding: 6px;
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: 0 16px 40px rgb(0 0 0 / 35%);
+    }
+    .download-options-menu a {
+      padding: 11px 12px;
+      border-radius: 9px;
+      color: var(--ivory);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .download-options-menu a:hover {
+      background: var(--surface-hover);
+    }
+    .download-note {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
     }
     .btn-primary,
     .btn-secondary {
@@ -776,38 +842,53 @@
             Instale a Savano Store no <strong>Windows</strong>, <strong>Linux</strong> ou <strong>Android</strong>. Baixe, verifique SHA-256 automaticamente e abra o Savano Cine, Vocabulando e Media Box em um único lugar.
           </p>
           <div class="cta-row">
-            <a
-              id="storeWindowsBtn"
-              class="btn-primary"
-              href="https://github.com/SAVANOo/savano-store/releases/download/v1.1.0/savano-store-desktop-v1.1.0-windows-x64.exe"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3v12m0 0l-5-5m5 5l5-5" />
-                <path d="M4 19h16" />
-              </svg>
-              Baixar para Windows (.exe)
-            </a>
-            <a
-              id="storeDownloadBtn"
-              class="btn-secondary"
-              href="https://github.com/SAVANOo/savano-store/releases/download/v1.0.1/savano-store-v1.0.1-universal.apk"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Baixar APK Android
-            </a>
-            <a
-              id="storeLinuxBtn"
-              class="btn-secondary"
-              href="https://github.com/SAVANOo/savano-store/releases/tag/v1.1.0"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Linux / Releases
-            </a>
+            <div class="download-picker">
+              <a
+                id="storePrimaryDownloadBtn"
+                class="btn-primary"
+                data-platform="windows"
+                href="https://github.com/SAVANOo/savano-store/releases/download/v1.1.0/savano-store-desktop-v1.1.0-windows-x64.exe"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12m0 0l-5-5m5 5l5-5" />
+                  <path d="M4 19h16" />
+                </svg>
+                <span id="storePrimaryDownloadLabel">Baixar para Windows (.exe)</span>
+              </a>
+              <details class="download-options" id="storeDownloadOptions">
+                <summary aria-label="Mostrar outras opções de download" title="Outras opções">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </summary>
+                <div class="download-options-menu">
+                  <a
+                    data-platform="windows"
+                    href="https://github.com/SAVANOo/savano-store/releases/download/v1.1.0/savano-store-desktop-v1.1.0-windows-x64.exe"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >Windows (.exe)</a>
+                  <a
+                    data-platform="android"
+                    href="https://github.com/SAVANOo/savano-store/releases/download/v1.0.1/savano-store-v1.0.1-universal.apk"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >Android (APK)</a>
+                  <a
+                    data-platform="linux"
+                    href="https://github.com/SAVANOo/savano-store/releases/tag/v1.1.0"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >Linux (releases)</a>
+                </div>
+              </details>
+            </div>
           </div>
+          <p class="download-note">
+            No Windows, o SmartScreen pode avisar que o publicador não é conhecido enquanto o app não tiver assinatura digital.
+          </p>
         </div>
 
         <div class="hero-preview" aria-hidden="true">
