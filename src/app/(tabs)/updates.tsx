@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
   Alert,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,14 +11,16 @@ import {
   View,
 } from 'react-native';
 import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { openInstallPermissionSettings } from '../../../modules/savano-installer';
 import { AppCard } from '../../components/AppCard';
 import { useStore } from '../../context/StoreContext';
-import { colors, radii, spacing } from '../../theme/tokens';
+import { colors, radii, spacing, tabularNums } from '../../theme/tokens';
 import { computeAppStatus, formatBytes } from '../../utils/format';
 
 export default function UpdatesAndConfigScreen() {
+  const router = useRouter();
   const {
     catalog,
     catalogUrl,
@@ -76,131 +80,179 @@ export default function UpdatesAndConfigScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>GERENCIAMENTO</Text>
-          <Text style={styles.title}>Ajustes &amp; Histórico</Text>
-        </View>
-
-        {nativeAvailable && !canInstallPackages ? (
-          <View style={styles.permissionCard}>
-            <Text style={styles.permissionTitle}>
-              Permissão de instalação pendente
-            </Text>
-            <Text style={styles.permissionDesc}>
-              O Android exige autorização explícita para a Savano Store instalar ou atualizar APKs.
-            </Text>
-            <Pressable
-              onPress={() => {
-                openInstallPermissionSettings();
-              }}
-              style={({ pressed }) => [styles.goldBtn, pressed && styles.pressed]}
-            >
-              <Text style={styles.goldBtnText}>Liberar nas Configurações</Text>
-            </Pressable>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          contentContainerStyle={styles.container}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.header}>
+            <Text style={styles.title}>Ajustes &amp; Histórico</Text>
           </View>
-        ) : null}
 
-        {pendingUpdates.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Atualizações Pendentes</Text>
-            {pendingUpdates.map((app) => (
-              <AppCard
-                key={app.packageId}
-                app={app}
-                installed={installedMap[app.packageId]}
-                download={downloads[app.packageId]}
-                onPressCard={() => {}}
-                onPressAction={() => void triggerAppAction(app)}
-              />
-            ))}
-          </View>
-        ) : null}
-
-        <View style={styles.card}>
-          <View style={styles.rowBetween}>
-            <View style={styles.colFlex}>
-              <Text style={styles.cardTitle}>Cache de APKs baixados</Text>
-              <Text style={styles.cardSub}>
-                {cacheStats.fileCount} arquivo(s) • {formatBytes(cacheStats.totalBytes)}
+          {nativeAvailable && !canInstallPackages ? (
+            <View style={styles.permissionCard}>
+              <Text style={styles.permissionTitle}>
+                Permissão de instalação pendente
               </Text>
-            </View>
-            <Pressable
-              onPress={() => void handleClearApkCache()}
-              style={({ pressed }) => [styles.dangerBtn, pressed && styles.pressed]}
-            >
-              <Text style={styles.dangerBtnText}>Limpar Cache</Text>
-            </Pressable>
-          </View>
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Saúde &amp; Diagnóstico</Text>
-          <Text style={styles.cardSub}>
-            SDK Android: {deviceCapabilities.sdkInt > 0 ? `API ${deviceCapabilities.sdkInt}` : 'Web / Expo Go'}
-          </Text>
-          <Text style={styles.cardSub}>
-            ABIs: {deviceCapabilities.supportedAbis.length > 0 ? deviceCapabilities.supportedAbis.join(', ') : 'N/A'}
-          </Text>
-          <Text style={styles.cardSub}>
-            Fontes desconhecidas: {nativeAvailable ? (canInstallPackages ? 'Liberado' : 'Pendente') : 'Indisponível'}
-          </Text>
-        </View>
-
-        {installHistory.length > 0 ? (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Histórico de Instalações ({installHistory.length})</Text>
-            {installHistory.slice(0, 5).map((item, idx) => (
-              <Text key={`${item.packageId}-${item.installedAt}-${idx}`} style={styles.cardSub}>
-                • {item.name} v{item.versionName} ({item.versionCode})
+              <Text style={styles.permissionDesc}>
+                O Android exige autorização explícita para a Savano Store instalar ou atualizar APKs.
               </Text>
-            ))}
-          </View>
-        ) : null}
-
-        {adminUnlocked ? (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Modo Admin — URL do Catálogo</Text>
-            <Text style={styles.cardSub}>
-              Altere apenas para homologação ou servidor alternativo HTTPS.
-            </Text>
-            <TextInput
-              value={urlInput}
-              onChangeText={setDraftUrl}
-              placeholder="https://.../catalog.json"
-              placeholderTextColor={colors.textMuted}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              style={styles.input}
-            />
-            <View style={styles.btnRow}>
-              <Pressable
-                onPress={() => void onSaveUrl()}
-                disabled={savingUrl}
-                style={({ pressed }) => [styles.emeraldBtn, styles.flexBtn, pressed && styles.pressed]}
-              >
-                <Text style={styles.emeraldBtnText}>
-                  {savingUrl ? 'Salvando...' : 'Salvar e Sincronizar'}
-                </Text>
-              </Pressable>
               <Pressable
                 onPress={() => {
-                  setDraftUrl(null);
-                  void resetUrlToDefault();
+                  openInstallPermissionSettings();
                 }}
-                style={({ pressed }) => [styles.ghostBtn, pressed && styles.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel="Liberar permissão de instalação nas configurações do Android"
+                style={({ pressed }) => [styles.warningBtn, pressed && styles.pressed]}
               >
-                <Text style={styles.ghostBtnText}>Padrão</Text>
+                <Text style={styles.warningBtnText}>Liberar nas Configurações</Text>
+              </Pressable>
+            </View>
+          ) : null}
+
+          {pendingUpdates.length > 0 ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Atualizações Pendentes</Text>
+              {pendingUpdates.map((app) => (
+                <AppCard
+                  key={app.packageId}
+                  app={app}
+                  installed={installedMap[app.packageId]}
+                  download={downloads[app.packageId]}
+                  onPressCard={() => router.push(`/app/${encodeURIComponent(app.packageId)}`)}
+                  onPressAction={() => void triggerAppAction(app)}
+                />
+              ))}
+            </View>
+          ) : null}
+
+          <View style={styles.card}>
+            <View style={styles.rowBetween}>
+              <View style={styles.colFlex}>
+                <Text style={styles.cardTitle}>Cache de APKs baixados</Text>
+                <Text style={[styles.cardSub, tabularNums]}>
+                  {cacheStats.fileCount} arquivo(s) • {formatBytes(cacheStats.totalBytes)}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => void handleClearApkCache()}
+                accessibilityRole="button"
+                accessibilityLabel="Limpar cache de APKs baixados"
+                style={({ pressed }) => [styles.dangerBtn, pressed && styles.pressed]}
+              >
+                <Text style={styles.dangerBtnText}>Limpar Cache</Text>
               </Pressable>
             </View>
           </View>
-        ) : null}
 
-        <Pressable onPress={handleVersionTap} style={styles.versionFooter}>
-          <Text style={styles.versionText}>Savano Store v{appVersion}</Text>
-        </Pressable>
-      </ScrollView>
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Saúde &amp; Diagnóstico</Text>
+            <View style={styles.diagList}>
+              <View style={styles.diagRow}>
+                <Text style={styles.diagKey}>SDK Android</Text>
+                <Text style={[styles.diagValue, tabularNums]}>
+                  {deviceCapabilities.sdkInt > 0 ? `API ${deviceCapabilities.sdkInt}` : 'Web / Expo Go'}
+                </Text>
+              </View>
+              <View style={styles.diagRow}>
+                <Text style={styles.diagKey}>ABIs</Text>
+                <Text style={styles.diagValue}>
+                  {deviceCapabilities.supportedAbis.length > 0
+                    ? deviceCapabilities.supportedAbis.join(', ')
+                    : 'N/A'}
+                </Text>
+              </View>
+              <View style={[styles.diagRow, styles.diagRowLast]}>
+                <Text style={styles.diagKey}>Fontes desconhecidas</Text>
+                <Text
+                  style={[
+                    styles.diagValue,
+                    nativeAvailable
+                      ? canInstallPackages
+                        ? styles.diagOk
+                        : styles.diagWarn
+                      : null,
+                  ]}
+                >
+                  {nativeAvailable ? (canInstallPackages ? 'Liberado' : 'Pendente') : 'Indisponível'}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {installHistory.length > 0 ? (
+            <View style={styles.card}>
+              <Text style={[styles.cardTitle, tabularNums]}>
+                Histórico de Instalações ({installHistory.length})
+              </Text>
+              {installHistory.slice(0, 5).map((item, idx) => (
+                <Text
+                  key={`${item.packageId}-${item.installedAt}-${idx}`}
+                  style={[styles.cardSub, tabularNums]}
+                >
+                  • {item.name} v{item.versionName} ({item.versionCode})
+                </Text>
+              ))}
+            </View>
+          ) : null}
+
+          {adminUnlocked ? (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Modo Admin — URL do Catálogo</Text>
+              <Text style={styles.cardSub}>
+                Altere apenas para homologação ou servidor alternativo HTTPS.
+              </Text>
+              <TextInput
+                value={urlInput}
+                onChangeText={setDraftUrl}
+                placeholder="https://.../catalog.json"
+                placeholderTextColor={colors.textMuted}
+                accessibilityLabel="URL do catálogo HTTPS"
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                style={styles.input}
+              />
+              <View style={styles.btnRow}>
+                <Pressable
+                  onPress={() => void onSaveUrl()}
+                  disabled={savingUrl}
+                  accessibilityRole="button"
+                  accessibilityLabel="Salvar e sincronizar URL do catálogo"
+                  style={({ pressed }) => [styles.emeraldBtn, styles.flexBtn, pressed && styles.pressed]}
+                >
+                  <Text style={styles.emeraldBtnText}>
+                    {savingUrl ? 'Salvando...' : 'Salvar e Sincronizar'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    setDraftUrl(null);
+                    void resetUrlToDefault();
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Restaurar URL padrão do catálogo"
+                  style={({ pressed }) => [styles.ghostBtn, pressed && styles.pressed]}
+                >
+                  <Text style={styles.ghostBtnText}>Padrão</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+
+          <Pressable
+            onPress={handleVersionTap}
+            accessibilityRole="button"
+            accessibilityLabel={`Savano Store versão ${appVersion}`}
+            style={styles.versionFooter}
+          >
+            <Text style={[styles.versionText, tabularNums]}>Savano Store v{appVersion}</Text>
+          </Pressable>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -210,6 +262,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bg,
   },
+  flex: {
+    flex: 1,
+  },
   container: {
     padding: spacing.lg,
     gap: spacing.lg,
@@ -217,12 +272,6 @@ const styles = StyleSheet.create({
   },
   header: {
     gap: 4,
-  },
-  kicker: {
-    color: colors.emerald,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.4,
   },
   title: {
     color: colors.textPrimary,
@@ -234,28 +283,28 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   sectionTitle: {
-    color: colors.goldSoft,
+    color: colors.warning,
     fontSize: 15,
     fontWeight: '700',
   },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.card,
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.lg,
     gap: spacing.md,
   },
   permissionCard: {
-    backgroundColor: colors.goldMuted,
-    borderRadius: radii.lg,
+    backgroundColor: colors.warningMuted,
+    borderRadius: radii.card,
     borderWidth: 1,
-    borderColor: colors.gold,
+    borderColor: colors.warningBorder,
     padding: spacing.lg,
     gap: spacing.sm,
   },
   permissionTitle: {
-    color: colors.goldSoft,
+    color: colors.warning,
     fontSize: 15,
     fontWeight: '700',
   },
@@ -284,13 +333,48 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
+  diagList: {
+    gap: 0,
+  },
+  diagRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    gap: spacing.md,
+  },
+  diagRowLast: {
+    borderBottomWidth: 0,
+    paddingBottom: 0,
+  },
+  diagKey: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  diagValue: {
+    color: colors.textPrimary,
+    fontSize: 13,
+    fontWeight: '600',
+    flexShrink: 1,
+    textAlign: 'right',
+  },
+  diagOk: {
+    color: colors.emerald,
+  },
+  diagWarn: {
+    color: colors.warning,
+  },
   input: {
     backgroundColor: colors.bg,
     borderWidth: 1,
     borderColor: colors.borderStrong,
-    borderRadius: radii.md,
+    borderRadius: radii.input,
     paddingHorizontal: spacing.md,
-    paddingVertical: 11,
+    paddingVertical: 12,
+    minHeight: 46,
     color: colors.textPrimary,
     fontSize: 13,
     fontFamily: 'monospace',
@@ -306,7 +390,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.emerald,
     borderRadius: radii.pill,
     paddingHorizontal: spacing.lg,
-    paddingVertical: 11,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -315,16 +399,18 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
-  goldBtn: {
-    backgroundColor: colors.gold,
+  warningBtn: {
+    backgroundColor: colors.warning,
     borderRadius: radii.pill,
     paddingHorizontal: spacing.lg,
-    paddingVertical: 10,
+    minHeight: 44,
     alignSelf: 'flex-start',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginTop: 4,
   },
-  goldBtnText: {
-    color: '#141002',
+  warningBtnText: {
+    color: colors.warningInk,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -334,7 +420,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     borderRadius: radii.pill,
     paddingHorizontal: spacing.lg,
-    paddingVertical: 11,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -349,19 +435,23 @@ const styles = StyleSheet.create({
     borderColor: colors.danger,
     borderRadius: radii.pill,
     paddingHorizontal: spacing.md,
-    paddingVertical: 9,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   dangerBtnText: {
-    color: colors.danger,
-    fontSize: 12,
+    color: colors.dangerText,
+    fontSize: 13,
     fontWeight: '700',
   },
   pressed: {
-    opacity: 0.82,
+    opacity: 0.78,
   },
   versionFooter: {
     alignItems: 'center',
-    paddingVertical: spacing.md,
+    justifyContent: 'center',
+    minHeight: 44,
+    paddingVertical: spacing.sm,
   },
   versionText: {
     color: colors.textMuted,

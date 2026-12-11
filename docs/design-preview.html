@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'self'; form-action 'none';"
+  />
+  <title>Savano Store — Design Preview (Studio Ink)</title>
+  <style>
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('../assets/fonts/sora-latin-400-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 600;
+      font-display: swap;
+      src: url('../assets/fonts/sora-latin-600-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 700;
+      font-display: swap;
+      src: url('../assets/fonts/sora-latin-700-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Sora';
+      font-style: normal;
+      font-weight: 800;
+      font-display: swap;
+      src: url('../assets/fonts/sora-latin-800-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Fira Code';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('../assets/fonts/fira-code-latin-400-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Fira Code';
+      font-style: normal;
+      font-weight: 600;
+      font-display: swap;
+      src: url('../assets/fonts/fira-code-latin-600-normal.woff2') format('woff2');
+    }
+
+    :root {
+      --bg: #050506;
+      --surface: #121215;
+      --surface-elevated: #18181D;
+      --surface-highlight: #1E1E24;
+      --border: #232329;
+      --border-strong: #2E2E36;
+      --ivory: #F8FAFC;
+      --text-secondary: #A1A1AA;
+      --text-muted: #9494A3;
+      --emerald: #22C55E;
+      --emerald-deep: #16A34A;
+      --emerald-muted: rgba(34, 197, 94, 0.14);
+      --warning: #F59E0B;
+      --warning-muted: rgba(245, 158, 11, 0.14);
+      --warning-border: rgba(245, 158, 11, 0.35);
+      --warning-ink: #09090B;
+      --danger-text: #F87171;
+      --danger-muted: rgba(239, 68, 68, 0.14);
+      --radius-card: 22px;
+      --radius-inner: 10px;
+      --card-pad: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ivory);
+      font-family: 'Sora', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 8px;
+      background: var(--ivory);
+      color: #050506;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      z-index: 100;
+    }
+    .skip-link:focus {
+      left: 16px;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--emerald);
+      outline-offset: 2px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+    .mono {
+      font-family: 'Fira Code', monospace;
+    }
+
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 32px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ivory);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn[aria-pressed="true"] {
+      background: var(--ivory);
+      color: #050506;
+      border-color: var(--ivory);
+    }
+    .btn-emerald {
+      background: var(--emerald);
+      color: #031409;
+      border-color: var(--emerald);
+      font-weight: 700;
+    }
+
+    main {
+      display: grid;
+      gap: 36px;
+    }
+
+    section.panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 24px;
+    }
+    section.panel h2 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    section.panel > p.lead {
+      margin: 0 0 20px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    /* Palco do Cubo Selado */
+    .cube-stage-layout {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+    @media (max-width: 720px) {
+      .cube-stage-layout { grid-template-columns: 1fr; }
+    }
+    .cube-box {
+      height: 200px;
+      border-radius: 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+    }
+    .seal-ribbon {
+      stroke-dasharray: 40 40;
+      stroke-dashoffset: 0;
+    }
+    .seal-ribbon.animating {
+      animation: sealTrace 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .seal-ribbon.looping {
+      animation: sealTraceLoop 1.6s ease-in-out infinite;
+    }
+    @keyframes sealTrace {
+      from { stroke-dashoffset: 40; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes sealTraceLoop {
+      0% { stroke-dashoffset: 40; opacity: 0.45; }
+      55% { stroke-dashoffset: 0; opacity: 1; }
+      100% { stroke-dashoffset: 0; opacity: 0.75; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .seal-ribbon.animating,
+      .seal-ribbon.looping {
+        animation: none;
+        stroke-dashoffset: 0;
+      }
+    }
+
+    /* Tokens & Semântica */
+    .swatch-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .swatch {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .swatch-chip {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+    .swatch-meta strong {
+      display: block;
+      font-size: 13px;
+    }
+    .swatch-meta span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Mobile Previews */
+    .mobile-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    .phone-frame {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 28px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .phone-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .phone-header h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .app-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: var(--card-pad);
+      display: grid;
+      gap: 10px;
+    }
+    .app-card.is-update {
+      border-color: var(--warning-border);
+    }
+    .app-card-top {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .app-icon-mock {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--radius-inner);
+      background: var(--emerald-muted);
+      border: 1px solid var(--emerald-deep);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: var(--emerald);
+      flex-shrink: 0;
+    }
+    .app-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .badge-amber {
+      background: var(--warning-muted);
+      border: 1px solid var(--warning-border);
+      color: var(--warning);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .app-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .meta-text {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .pill-action {
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pill-ivory { background: var(--ivory); color: #050506; }
+    .pill-emerald { background: var(--emerald); color: #031409; }
+    .pill-danger { background: var(--danger-muted); color: var(--danger-text); border: 1px solid #EF4444; }
+
+    /* Densidade Compacta opcional */
+    body.density-compact {
+      --card-pad: 10px;
+    }
+
+    /* Web Inspector Preview */
+    .web-inspector {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+    .hash-box {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-inner);
+      padding: 12px;
+      font-size: 12px;
+      color: var(--emerald);
+      word-break: break-all;
+    }
+
+    footer {
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Pular para o conteúdo principal</a>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <svg width="38" height="38" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <polygon points="32,10 51,20 32,30 13,20" fill="#F8FAFC" stroke="#050506" stroke-width="1.5" stroke-linejoin="round" />
+          <polygon points="13,20 32,30 32,52 13,42" fill="#18181D" stroke="#2E2E36" stroke-width="1.5" stroke-linejoin="round" />
+          <polygon points="51,20 32,30 32,52 51,42" fill="#121215" stroke="#2E2E36" stroke-width="1.5" stroke-linejoin="round" />
+          <path d="M22.5 15L41.5 25V38" stroke="#22C55E" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M26 30L19 26.5V31.5L26 35V40L19 36.5" stroke="#F8FAFC" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div>
+          <h1>Savano Store — Studio Ink</h1>
+          <p>Protótipo vivo: tokens semânticos, Cubo Selado e prévias Mobile + Web</p>
+        </div>
+      </div>
+      <div class="toolbar" role="group" aria-label="Variantes de densidade e sazonal">
+        <button type="button" class="btn" id="btnDensityDefault" aria-pressed="true">Densidade Padrão (12px)</button>
+        <button type="button" class="btn" id="btnDensityCompact" aria-pressed="false">Densidade Compacta (10px)</button>
+        <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--text-secondary);">
+          Sazonal:
+          <select id="seasonSelector" class="btn" aria-label="Selecionar data sazonal" style="padding:0 12px;">
+            <option value="auto">Auto (Calendário)</option>
+            <option value="christmas" selected>Natal (1–29 Dez)</option>
+            <option value="new-year">Ano Novo (30 Dez–6 Jan)</option>
+            <option value="carnival">Carnaval (Páscoa -51..-46d)</option>
+            <option value="easter">Páscoa (Páscoa -3..+1d)</option>
+            <option value="junina">São João (12–29 Jun)</option>
+            <option value="halloween">Halloween (25 Out–2 Nov)</option>
+            <option value="off">Off (Desativado)</option>
+          </select>
+        </label>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <section class="panel" aria-labelledby="cube-heading">
+        <h2 id="cube-heading">1. Palco Interativo — Cubo Selado (stroke-dashoffset)</h2>
+        <p class="lead">
+          A fita esmeralda sela o cofre isométrico via traçado vetorial real. Respeita <code>prefers-reduced-motion</code> na Web e <code>AccessibilityInfo.isReduceMotionEnabled()</code> no Mobile.
+        </p>
+        <div class="cube-stage-layout">
+          <div class="cube-box">
+            <svg id="cubeStageSvg" width="112" height="112" viewBox="0 0 64 64" fill="none" role="img" aria-label="Logotipo Cubo Selado da Savano Store">
+              <polygon points="32,10 51,20 32,30 13,20" fill="#F8FAFC" stroke="#050506" stroke-width="1.5" stroke-linejoin="round" />
+              <polygon points="13,20 32,30 32,52 13,42" fill="#18181D" stroke="#2E2E36" stroke-width="1.5" stroke-linejoin="round" />
+              <polygon points="51,20 32,30 32,52 51,42" fill="#121215" stroke="#2E2E36" stroke-width="1.5" stroke-linejoin="round" />
+              <path id="sealRibbon" class="seal-ribbon animating" d="M22.5 15L41.5 25V38" stroke="#22C55E" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M26 30L19 26.5V31.5L26 35V40L19 36.5" stroke="#F8FAFC" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+              <g id="previewSeasonalGroup">
+                <path d="M11 9L12.1 11.4L14.5 12.5L12.1 13.6L11 16L9.9 13.6L7.5 12.5L9.9 11.4Z" fill="#FDE68A" />
+                <path d="M53.5 11L54.3 12.7L56 13.5L54.3 14.3L53.5 16L52.7 14.3L51 13.5L52.7 12.7Z" fill="#F59E0B" />
+                <path d="M22 14.5C23.5 6.8 31.2 3.2 38.8 5.2C42.8 6.3 45.4 8.7 46.6 11.6L43.2 12.5C41.8 11.1 39.2 10.6 36.5 11.4L22 14.5Z" fill="#DC2626" />
+                <path d="M28.5 13.2C31.2 8.8 36.4 6.6 42.2 7.2C44.2 8.2 45.6 9.8 46.6 11.6L43.2 12.5C40.4 11.3 35.4 11.4 28.5 13.2Z" fill="#991B1B" />
+                <path d="M20.2 14.4C20.2 12.9 21.4 11.8 22.9 11.8H39.1C40.6 11.8 41.8 12.9 41.8 14.4C41.8 15.9 40.6 17 39.1 17H22.9C21.4 17 20.2 15.9 20.2 14.4Z" fill="#F8FAFC" stroke="#050506" stroke-width="1" />
+                <circle cx="46.8" cy="11.8" r="3.2" fill="#F8FAFC" stroke="#050506" stroke-width="1" />
+              </g>
+            </svg>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="toolbar">
+              <button type="button" class="btn btn-emerald" id="btnReplaySeal">Reproduzir traçado</button>
+              <button type="button" class="btn" id="btnToggleLoop" aria-pressed="false">Modo loop (carregamento)</button>
+            </div>
+            <p class="meta-text tabular">
+              Path: <code class="mono">M22.5 15L41.5 25V38</code> • <code class="mono">stroke-dasharray: 40 40</code> • Raios concêntricos: card <code class="mono">22px</code> / padding <code class="mono">12px</code> / inner <code class="mono">10px</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="palette-heading">
+        <h2 id="palette-heading">2. Paleta Semântica &amp; Contraste WCAG AA</h2>
+        <p class="lead">
+          Esmeralda reservado para estado verificado/online/instalado; Âmbar restaurado para avisos, offline e atualizações pendentes.
+        </p>
+        <div class="swatch-list">
+          <div class="swatch">
+            <div class="swatch-chip" style="background:#22C55E;"></div>
+            <div class="swatch-meta"><strong>Esmeralda (#22C55E)</strong><span>Verificado, online, instalado</span></div>
+          </div>
+          <div class="swatch">
+            <div class="swatch-chip" style="background:#F59E0B;"></div>
+            <div class="swatch-meta"><strong>Âmbar (#F59E0B)</strong><span>Offline, update pendente, permissão</span></div>
+          </div>
+          <div class="swatch">
+            <div class="swatch-chip" style="background:#9494A3;"></div>
+            <div class="swatch-meta"><strong>textMuted (#9494A3)</strong><span>Contraste 6.1:1 em #121215</span></div>
+          </div>
+          <div class="swatch">
+            <div class="swatch-chip" style="background:#F87171;"></div>
+            <div class="swatch-meta"><strong>dangerText (#F87171)</strong><span>Erros e ações destrutivas</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="mobile-heading">
+        <h2 id="mobile-heading">3. Prévias Mobile (Explorar, Detalhe, Ajustes)</h2>
+        <p class="lead">
+          Sem eyebrows redundantes, sem <code>Pressable</code> aninhado e com alvos táteis mínimos de 44px.
+        </p>
+        <div class="mobile-grid">
+          <!-- Explorar -->
+          <div class="phone-frame">
+            <div class="phone-header">
+              <h3>Savano Store</h3>
+              <span class="meta-text"><span class="status-dot" style="background:var(--emerald);"></span> Online</span>
+            </div>
+            <article class="app-card is-update">
+              <div class="app-card-top">
+                <div class="app-icon-mock">V</div>
+                <div style="flex:1;">
+                  <div class="app-title-row">
+                    <strong>Vocabulando</strong>
+                    <span class="badge-amber">ATUALIZAÇÃO</span>
+                  </div>
+                  <span class="meta-text">Domine novas palavras todos os dias</span>
+                </div>
+              </div>
+              <div class="app-card-foot">
+                <span class="meta-text tabular">Educação • v1.0.1 → v1.0.2 • 26.8 MB</span>
+                <button type="button" class="pill-action pill-emerald">Atualizar</button>
+              </div>
+            </article>
+            <article class="app-card">
+              <div class="app-card-top">
+                <div class="app-icon-mock">S</div>
+                <div style="flex:1;">
+                  <div class="app-title-row">
+                    <strong>Savano Cine</strong>
+                  </div>
+                  <span class="meta-text">Streaming local e catálogo pessoal</span>
+                </div>
+              </div>
+              <div class="app-card-foot">
+                <span class="meta-text tabular">Entretenimento • v2.2.0 • 1.6 MB</span>
+                <button type="button" class="pill-action pill-ivory">Instalar</button>
+              </div>
+            </article>
+          </div>
+
+          <!-- Detalhe -->
+          <div class="phone-frame">
+            <div class="phone-header">
+              <h3>Detalhes do App</h3>
+              <span class="meta-text mono">arm64-v8a</span>
+            </div>
+            <div class="app-card">
+              <strong style="font-size:15px;">Métricas &amp; Verificação</strong>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div class="swatch" style="padding:10px;">
+                  <div class="swatch-meta"><span>REMOTA</span><strong class="tabular">v2.2.0 (20200)</strong></div>
+                </div>
+                <div class="swatch" style="padding:10px;">
+                  <div class="swatch-meta"><span>TAMANHO</span><strong class="tabular">1.6 MB</strong></div>
+                </div>
+              </div>
+              <div class="hash-box mono">
+                pkg: com.savanocine.app<br />
+                sha256: 9942d5185a74...e5324ce6
+              </div>
+            </div>
+          </div>
+
+          <!-- Ajustes -->
+          <div class="phone-frame">
+            <div class="phone-header">
+              <h3>Ajustes &amp; Histórico</h3>
+            </div>
+            <div class="app-card" style="border-color:var(--warning-border); background:var(--warning-muted);">
+              <strong style="color:var(--warning);">Permissão pendente</strong>
+              <span style="font-size:13px;">Autorize fontes desconhecidas para instalar APKs.</span>
+            </div>
+            <div class="app-card">
+              <div class="app-title-row">
+                <div>
+                  <strong>Cache de APKs</strong>
+                  <div class="meta-text tabular">2 arquivos • 28.4 MB</div>
+                </div>
+                <button type="button" class="pill-action pill-danger">Limpar Cache</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="web-heading">
+        <h2 id="web-heading">4. Prévia Landing Web — Catálogo + Inspetor SHA-256</h2>
+        <p class="lead">
+          Inspetor expansível renderizado via DOM APIs seguras (zero <code>innerHTML</code>) com botão de cópia acessível.
+        </p>
+        <div class="web-inspector">
+          <div class="app-title-row">
+            <div>
+              <strong>Savano Cine</strong>
+              <span class="meta-text mono" style="margin-left:8px;">com.savanocine.app</span>
+            </div>
+            <span class="meta-text tabular">v2.2.0 • 1.6 MB</span>
+          </div>
+          <div class="hash-box mono">
+            SHA-256: 9942d5185a744bc49d550c042cd69c14e42d57ea39c965574c34c0f4e5324ce6
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>Savano Store — Studio Ink Design Preview</span>
+      <span class="mono">WCAG AA • font-src 'self' • zero innerHTML</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const ribbon = document.getElementById('sealRibbon');
+      const btnReplay = document.getElementById('btnReplaySeal');
+      const btnLoop = document.getElementById('btnToggleLoop');
+      const btnDefault = document.getElementById('btnDensityDefault');
+      const btnCompact = document.getElementById('btnDensityCompact');
+      const seasonSelector = document.getElementById('seasonSelector');
+      const seasonalGroup = document.getElementById('previewSeasonalGroup');
+
+      function svgEl(tag, attrs) {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, String(v));
+        }
+        return el;
+      }
+
+      function renderPreviewSeason(season) {
+        if (!seasonalGroup) return;
+        while (seasonalGroup.firstChild) seasonalGroup.removeChild(seasonalGroup.firstChild);
+        if (!season || season === 'off') return;
+
+        if (season === 'christmas') {
+          seasonalGroup.append(
+            svgEl('path', { d: 'M11 9L12.1 11.4L14.5 12.5L12.1 13.6L11 16L9.9 13.6L7.5 12.5L9.9 11.4Z', fill: '#FDE68A' }),
+            svgEl('path', { d: 'M53.5 11L54.3 12.7L56 13.5L54.3 14.3L53.5 16L52.7 14.3L51 13.5L52.7 12.7Z', fill: '#F59E0B' }),
+            svgEl('path', { d: 'M22 14.5C23.5 6.8 31.2 3.2 38.8 5.2C42.8 6.3 45.4 8.7 46.6 11.6L43.2 12.5C41.8 11.1 39.2 10.6 36.5 11.4L22 14.5Z', fill: '#DC2626' }),
+            svgEl('path', { d: 'M28.5 13.2C31.2 8.8 36.4 6.6 42.2 7.2C44.2 8.2 45.6 9.8 46.6 11.6L43.2 12.5C40.4 11.3 35.4 11.4 28.5 13.2Z', fill: '#991B1B' }),
+            svgEl('path', { d: 'M20.2 14.4C20.2 12.9 21.4 11.8 22.9 11.8H39.1C40.6 11.8 41.8 12.9 41.8 14.4C41.8 15.9 40.6 17 39.1 17H22.9C21.4 17 20.2 15.9 20.2 14.4Z', fill: '#F8FAFC', stroke: '#050506', 'stroke-width': '1' }),
+            svgEl('circle', { cx: '46.8', cy: '11.8', r: '3.2', fill: '#F8FAFC', stroke: '#050506', 'stroke-width': '1' })
+          );
+        } else if (season === 'new-year') {
+          seasonalGroup.append(
+            svgEl('path', { d: 'M48 6L49.8 10.2L54 12L49.8 13.8L48 18L46.2 13.8L42 12L46.2 10.2Z', fill: '#FDE68A' }),
+            svgEl('path', { d: 'M48 4V20M40 12H56', stroke: '#F8FAFC', 'stroke-width': '1.2', 'stroke-linecap': 'round' }),
+            svgEl('path', { d: 'M15 8L16.2 10.8L19 12L16.2 13.2L15 16L13.8 13.2L11 12L13.8 10.8Z', fill: '#F59E0B' }),
+            svgEl('path', { d: 'M24 11.5C29 7.8 35.5 6.8 41.5 8.5', stroke: '#FDE68A', 'stroke-width': '1.4', 'stroke-linecap': 'round' })
+          );
+        } else if (season === 'carnival') {
+          seasonalGroup.append(
+            svgEl('path', { d: 'M12 14C15.5 10.5 18.5 14.5 22 11', stroke: '#22C55E', 'stroke-width': '1.6', 'stroke-linecap': 'round' }),
+            svgEl('path', { d: 'M43 10.5C46.5 14 49.5 10 53 13.5', stroke: '#F59E0B', 'stroke-width': '1.6', 'stroke-linecap': 'round' }),
+            svgEl('path', { d: 'M22.5 11.5C25.5 8.5 29.5 9.5 32 11.5C34.5 9.5 38.5 8.5 41.5 11.5C39.5 14.5 35.5 15 32 13.2C28.5 15 24.5 14.5 22.5 11.5Z', fill: '#18181D', stroke: '#F8FAFC', 'stroke-width': '1.3', 'stroke-linejoin': 'round' }),
+            svgEl('circle', { cx: '27.5', cy: '11.8', r: '1.2', fill: '#F59E0B' }),
+            svgEl('circle', { cx: '36.5', cy: '11.8', r: '1.2', fill: '#22C55E' })
+          );
+        } else if (season === 'easter') {
+          seasonalGroup.append(
+            svgEl('path', { d: 'M26 14C24.2 8.2 25.2 4 27.6 3.8C29.6 3.6 30.8 7.5 30.2 12.2', fill: '#121215', stroke: '#F8FAFC', 'stroke-width': '1.6', 'stroke-linecap': 'round' }),
+            svgEl('path', { d: 'M38 14C39.8 8.2 38.8 4 36.4 3.8C34.4 3.6 33.2 7.5 33.8 12.2', fill: '#121215', stroke: '#F8FAFC', 'stroke-width': '1.6', 'stroke-linecap': 'round' }),
+            svgEl('path', { d: 'M27.3 11.5C26.7 8.4 27 6.2 27.8 6.1', stroke: '#9494A3', 'stroke-width': '1.1', 'stroke-linecap': 'round' }),
+            svgEl('path', { d: 'M36.7 11.5C37.3 8.4 37 6.2 36.2 6.1', stroke: '#9494A3', 'stroke-width': '1.1', 'stroke-linecap': 'round' })
+          );
+        } else if (season === 'junina') {
+          seasonalGroup.append(
+            svgEl('path', { d: 'M11 9.5Q32 14.5 53 9.5', stroke: '#9494A3', 'stroke-width': '1.1', 'stroke-linecap': 'round' }),
+            svgEl('polygon', { points: '15,10.5 21,11.6 18,16.5', fill: '#F59E0B' }),
+            svgEl('polygon', { points: '23,11.7 29,12.2 26,17.2', fill: '#22C55E' }),
+            svgEl('polygon', { points: '35,12.2 41,11.7 38,17.2', fill: '#DC2626' }),
+            svgEl('polygon', { points: '43,11.6 49,10.5 46,16.5', fill: '#F8FAFC' })
+          );
+        } else if (season === 'halloween') {
+          seasonalGroup.append(
+            svgEl('path', { d: 'M52.5 8.5A4.2 4.2 0 1 0 55.5 14.8A3.2 3.2 0 1 1 52.5 8.5Z', fill: '#FDE68A' }),
+            svgEl('path', { d: 'M21 15.2H43L39.5 13.2L34 4.2L25.5 13.2Z', fill: '#27272A', stroke: '#F8FAFC', 'stroke-width': '1.2', 'stroke-linejoin': 'round' }),
+            svgEl('path', { d: 'M25.5 13.2H39.5', stroke: '#F59E0B', 'stroke-width': '2', 'stroke-linecap': 'round' }),
+            svgEl('path', { d: 'M31 12.1H34V14.3H31Z', fill: '#F59E0B' })
+          );
+        }
+      }
+
+      if (seasonSelector) {
+        seasonSelector.addEventListener('change', function () {
+          const val = seasonSelector.value;
+          if (val === 'auto') {
+            const m = new Date().getMonth();
+            const d = new Date().getDate();
+            if (m === 11 && d >= 1 && d <= 29) renderPreviewSeason('christmas');
+            else if ((m === 11 && d >= 30) || (m === 0 && d <= 6)) renderPreviewSeason('new-year');
+            else if (m === 5 && d >= 12 && d <= 29) renderPreviewSeason('junina');
+            else if ((m === 9 && d >= 25) || (m === 10 && d <= 2)) renderPreviewSeason('halloween');
+            else renderPreviewSeason('off');
+          } else {
+            renderPreviewSeason(val);
+          }
+        });
+      }
+
+      if (btnReplay && ribbon) {
+        btnReplay.addEventListener('click', function () {
+          ribbon.classList.remove('animating', 'looping');
+          if (btnLoop) btnLoop.setAttribute('aria-pressed', 'false');
+          void ribbon.getBoundingClientRect();
+          ribbon.classList.add('animating');
+        });
+      }
+
+      if (btnLoop && ribbon) {
+        btnLoop.addEventListener('click', function () {
+          const active = btnLoop.getAttribute('aria-pressed') === 'true';
+          const next = !active;
+          btnLoop.setAttribute('aria-pressed', String(next));
+          ribbon.classList.remove('animating', 'looping');
+          void ribbon.getBoundingClientRect();
+          ribbon.classList.add(next ? 'looping' : 'animating');
+        });
+      }
+
+      if (btnDefault && btnCompact) {
+        btnDefault.addEventListener('click', function () {
+          document.body.classList.remove('density-compact');
+          btnDefault.setAttribute('aria-pressed', 'true');
+          btnCompact.setAttribute('aria-pressed', 'false');
+        });
+        btnCompact.addEventListener('click', function () {
+          document.body.classList.add('density-compact');
+          btnCompact.setAttribute('aria-pressed', 'true');
+          btnDefault.setAttribute('aria-pressed', 'false');
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -50,13 +50,13 @@ export default function TabsLayout() {
           title: 'Ajustes',
           tabBarBadge: pendingUpdatesCount > 0 ? pendingUpdatesCount : undefined,
           tabBarBadgeStyle: {
-            backgroundColor: colors.gold,
-            color: '#141002',
+            backgroundColor: colors.warning,
+            color: colors.warningInk,
             fontSize: 11,
             fontWeight: '800',
           },
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="cloud-download-outline" size={size} color={String(color)} />
+            <Ionicons name="settings-outline" size={size} color={String(color)} />
           ),
         }}
       />

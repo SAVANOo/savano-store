@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Linking,
   Pressable,
   RefreshControl,
@@ -16,8 +15,9 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppCard } from '../../components/AppCard';
 import { SavanoLogoAnimated } from '../../components/SavanoLogoAnimated';
+import { SkeletonAppCard } from '../../components/SkeletonAppCard';
 import { useStore } from '../../context/StoreContext';
-import { colors, radii, spacing } from '../../theme/tokens';
+import { colors, radii, spacing, tabularNums } from '../../theme/tokens';
 import { computeAppStatus, formatShortDate } from '../../utils/format';
 
 type FilterMode = 'all' | 'updates' | 'installed';
@@ -86,6 +86,7 @@ export default function ExploreScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScrollView
         contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
@@ -98,17 +99,15 @@ export default function ExploreScreen() {
         <View style={styles.header}>
           <View style={styles.brandRow}>
             <View style={styles.brandLeft}>
-              <SavanoLogoAnimated size={40} spinning={isRefreshing} />
-              <View>
-                <Text style={styles.kicker}>SAVANO</Text>
-                <Text style={styles.title}>Savano Store</Text>
-              </View>
+              <SavanoLogoAnimated size={40} loop={isRefreshing} />
+              <Text style={styles.title}>Savano Store</Text>
             </View>
             <View style={styles.headerActions}>
               <View
+                accessibilityLabel={isOfflineFallback ? 'Modo offline' : 'Catálogo online'}
                 style={[
                   styles.statusDot,
-                  { backgroundColor: isOfflineFallback ? colors.gold : colors.emerald },
+                  { backgroundColor: isOfflineFallback ? colors.warning : colors.emerald },
                 ]}
               />
               <Pressable
@@ -119,7 +118,7 @@ export default function ExploreScreen() {
                 style={({ pressed }) => [styles.refreshBtn, pressed && styles.pressed]}
               >
                 {isRefreshing ? (
-                  <ActivityIndicator size="small" color={colors.emerald} />
+                  <SavanoLogoAnimated size={18} loop />
                 ) : (
                   <Ionicons name="refresh" size={18} color={colors.textPrimary} />
                 )}
@@ -139,13 +138,17 @@ export default function ExploreScreen() {
             <View style={styles.storeUpdateActions}>
               <Pressable
                 onPress={() => void triggerAppAction(storeSelfUpdate)}
-                style={styles.storeUpdateBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Atualizar Savano Store agora"
+                style={({ pressed }) => [styles.storeUpdateBtn, pressed && styles.pressed]}
               >
                 <Text style={styles.storeUpdateBtnText}>Atualizar agora</Text>
               </Pressable>
               <Pressable
                 onPress={() => void Linking.openURL(STORE_RELEASES_URL)}
-                style={styles.storeUpdateLink}
+                accessibilityRole="button"
+                accessibilityLabel="Ver release da Savano Store no GitHub"
+                style={({ pressed }) => [styles.storeUpdateLink, pressed && styles.pressed]}
               >
                 <Text style={styles.storeUpdateLinkText}>Ver no GitHub</Text>
               </Pressable>
@@ -160,6 +163,7 @@ export default function ExploreScreen() {
               onPress={dismissInstallBanner}
               accessibilityRole="button"
               accessibilityLabel="Fechar aviso de instalação"
+              style={({ pressed }) => [styles.bannerActionBtn, pressed && styles.pressed]}
             >
               <Text style={styles.dismissText}>OK</Text>
             </Pressable>
@@ -167,14 +171,15 @@ export default function ExploreScreen() {
         ) : null}
 
         {syncError ? (
-          <View style={styles.errorBanner}>
-            <Text style={styles.errorBannerText} numberOfLines={2}>
-              Usando cache local ({syncError})
+          <View style={styles.offlineBanner}>
+            <Text style={styles.offlineBannerText} numberOfLines={2}>
+              Sem conexão — exibindo catálogo salvo localmente.
             </Text>
             <Pressable
               onPress={() => void refreshAll()}
               accessibilityRole="button"
               accessibilityLabel="Tentar sincronizar catálogo novamente"
+              style={({ pressed }) => [styles.bannerActionBtn, pressed && styles.pressed]}
             >
               <Text style={styles.retryText}>Tentar</Text>
             </Pressable>
@@ -182,14 +187,28 @@ export default function ExploreScreen() {
         ) : null}
 
         <View style={styles.controlsWrap}>
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Buscar aplicativo ou categoria..."
-            placeholderTextColor={colors.textMuted}
-            accessibilityLabel="Buscar aplicativos no catálogo"
-            style={styles.searchInput}
-          />
+          <View style={styles.searchWrap}>
+            <Ionicons name="search-outline" size={18} color={colors.textMuted} style={styles.searchIcon} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Buscar aplicativo ou categoria..."
+              placeholderTextColor={colors.textMuted}
+              accessibilityLabel="Buscar aplicativos no catálogo"
+              returnKeyType="search"
+              style={styles.searchInput}
+            />
+            {query.length > 0 ? (
+              <Pressable
+                onPress={() => setQuery('')}
+                accessibilityRole="button"
+                accessibilityLabel="Limpar busca"
+                style={({ pressed }) => [styles.clearSearchBtn, pressed && styles.pressed]}
+              >
+                <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+              </Pressable>
+            ) : null}
+          </View>
           <View style={styles.chipsRow}>
             {(
               [
@@ -205,7 +224,11 @@ export default function ExploreScreen() {
                   onPress={() => setFilterMode(chip.id)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
-                  style={[styles.filterChip, active && styles.filterChipActive]}
+                  style={({ pressed }) => [
+                    styles.filterChip,
+                    active && styles.filterChipActive,
+                    pressed && styles.pressed,
+                  ]}
                 >
                   <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
                     {chip.label}
@@ -219,7 +242,7 @@ export default function ExploreScreen() {
         {pendingUpdates.length > 0 ? (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitleGold}>
+              <Text style={[styles.sectionTitleWarning, tabularNums]}>
                 Atualizações Disponíveis ({pendingUpdates.length})
               </Text>
             </View>
@@ -242,11 +265,17 @@ export default function ExploreScreen() {
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Catálogo</Text>
             {lastSyncedAt ? (
-              <Text style={styles.syncMeta}>{formatShortDate(lastSyncedAt)}</Text>
+              <Text style={[styles.syncMeta, tabularNums]}>{formatShortDate(lastSyncedAt)}</Text>
             ) : null}
           </View>
 
-          {otherApps.length === 0 && pendingUpdates.length === 0 ? (
+          {catalog === null ? (
+            <View style={styles.list}>
+              <SkeletonAppCard />
+              <SkeletonAppCard />
+              <SkeletonAppCard />
+            </View>
+          ) : otherApps.length === 0 && pendingUpdates.length === 0 ? (
             <View style={styles.emptyBox}>
               <Text style={styles.emptyTitle}>Nenhum aplicativo encontrado</Text>
               <Text style={styles.emptySub}>
@@ -296,12 +325,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
   },
-  kicker: {
-    color: colors.textSecondary,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.5,
-  },
   title: {
     color: colors.textPrimary,
     fontSize: 24,
@@ -319,8 +342,8 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   refreshBtn: {
-    width: 38,
-    height: 38,
+    width: 44,
+    height: 44,
     borderRadius: radii.pill,
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -332,15 +355,15 @@ const styles = StyleSheet.create({
     opacity: 0.78,
   },
   storeUpdateCard: {
-    backgroundColor: colors.goldMuted,
+    backgroundColor: colors.warningMuted,
     borderWidth: 1,
-    borderColor: colors.gold,
-    borderRadius: radii.lg,
+    borderColor: colors.warningBorder,
+    borderRadius: radii.card,
     padding: spacing.md,
     gap: 6,
   },
   storeUpdateTitle: {
-    color: colors.goldSoft,
+    color: colors.warning,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -355,22 +378,26 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   storeUpdateBtn: {
-    backgroundColor: colors.gold,
+    backgroundColor: colors.warning,
     borderRadius: radii.pill,
     paddingHorizontal: spacing.md,
-    paddingVertical: 7,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   storeUpdateBtnText: {
-    color: '#141002',
-    fontSize: 12,
+    color: colors.warningInk,
+    fontSize: 13,
     fontWeight: '700',
   },
   storeUpdateLink: {
-    paddingVertical: 6,
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+    justifyContent: 'center',
   },
   storeUpdateLinkText: {
     color: colors.textSecondary,
-    fontSize: 12,
+    fontSize: 13,
     textDecorationLine: 'underline',
   },
   successBanner: {
@@ -378,12 +405,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.emeraldDeep,
     borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.xs,
+    paddingVertical: spacing.xs,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   successBannerText: {
     color: colors.emerald,
@@ -391,45 +419,68 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     flex: 1,
   },
+  bannerActionBtn: {
+    minWidth: 44,
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   dismissText: {
     color: colors.textPrimary,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
   },
-  errorBanner: {
-    backgroundColor: colors.dangerMuted,
+  offlineBanner: {
+    backgroundColor: colors.warningMuted,
     borderWidth: 1,
-    borderColor: colors.danger,
+    borderColor: colors.warningBorder,
     borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.xs,
+    paddingVertical: spacing.xs,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.md,
+    gap: spacing.sm,
   },
-  errorBannerText: {
+  offlineBannerText: {
     color: colors.textPrimary,
     fontSize: 12,
     flex: 1,
   },
   retryText: {
-    color: colors.danger,
-    fontSize: 12,
+    color: colors.warning,
+    fontSize: 13,
     fontWeight: '700',
   },
   controlsWrap: {
     gap: spacing.sm,
   },
-  searchInput: {
+  searchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderStrong,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 10,
+    borderRadius: radii.input,
+    minHeight: 48,
+  },
+  searchIcon: {
+    marginLeft: spacing.md,
+  },
+  searchInput: {
+    flex: 1,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 12,
     color: colors.textPrimary,
     fontSize: 14,
+  },
+  clearSearchBtn: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   chipsRow: {
     flexDirection: 'row',
@@ -441,7 +492,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radii.pill,
     paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   filterChipActive: {
     backgroundColor: colors.ivory,
@@ -449,7 +502,7 @@ const styles = StyleSheet.create({
   },
   filterChipText: {
     color: colors.textSecondary,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
   },
   filterChipTextActive: {
@@ -468,8 +521,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
   },
-  sectionTitleGold: {
-    color: colors.goldSoft,
+  sectionTitleWarning: {
+    color: colors.warning,
     fontSize: 16,
     fontWeight: '700',
   },
@@ -482,7 +535,7 @@ const styles = StyleSheet.create({
   },
   emptyBox: {
     backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    borderRadius: radii.card,
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.xl,

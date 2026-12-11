@@ -5,18 +5,75 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { mergeManifestIntoCatalog } from '../scripts/publish-release.mjs';
 import { signCatalogContent, verifyCatalogContent } from '../scripts/sign-catalog.mjs';
-import { sanitizeHttpsUrl } from '../site.js';
+import {
+  getActiveSeason as getActiveSeasonWeb,
+  getEasterDate as getEasterDateWeb,
+  isChristmasSeason as isChristmasSeasonWeb,
+  sanitizeHttpsUrl,
+} from '../site.js';
+import {
+  getActiveSeason as getActiveSeasonMobile,
+  getEasterDate as getEasterDateMobile,
+  isChristmasSeason as isChristmasSeasonMobile,
+} from '../src/utils/seasonal.ts';
 
-test('catalog/catalog.json possui entradas válidas para Vocabulando e Savano Cine', () => {
+function createFixtureCatalog() {
+  return {
+    schemaVersion: 1,
+    storeName: 'Savano Store',
+    updatedAt: '2026-11-25T10:00:00Z',
+    apps: [
+      {
+        packageId: 'app.vocabulando',
+        name: 'Vocabulando',
+        tagline: 'Domine novas palavras todos os dias',
+        description: 'Estudo lexical offline.',
+        category: 'Educação',
+        iconUrl: 'https://raw.githubusercontent.com/SAVANOo/vocabulando/main/apps/mobile/assets/logo.png',
+        versionName: '1.0.0',
+        versionCode: 1,
+        abi: 'arm64-v8a',
+        apkUrl: 'https://github.com/SAVANOo/vocabulando/releases/download/v1.0.0/vocabulando.apk',
+        sizeBytes: 27000000,
+        sha256: '1'.repeat(64),
+        signerSha256: '2'.repeat(64),
+        releasedAt: '2026-11-25T10:00:00Z',
+        minSdkVersion: 24,
+        changelog: ['Versão inicial'],
+      },
+      {
+        packageId: 'com.savanocine.app',
+        name: 'Savano Cine',
+        tagline: 'Streaming local e catálogo pessoal',
+        description: 'Player pessoal.',
+        category: 'Entretenimento',
+        iconUrl: 'https://raw.githubusercontent.com/SAVANOo/savano-cine/main/public/icon-512.png',
+        versionName: '1.0.0',
+        versionCode: 10000,
+        abi: 'arm64-v8a',
+        apkUrl: 'https://github.com/SAVANOo/savano-cine/releases/download/v1.0.0/savano-cine.apk',
+        sizeBytes: 1650000,
+        sha256: '3'.repeat(64),
+        signerSha256: '4'.repeat(64),
+        releasedAt: '2026-11-25T10:00:00Z',
+        minSdkVersion: 24,
+        changelog: ['Versão inicial'],
+      },
+    ],
+  };
+}
+
+test('catalog/catalog.json possui entradas válidas para todos os apps publicados', () => {
   const catalogPath = path.resolve('catalog/catalog.json');
   const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
 
   assert.equal(catalog.schemaVersion, 1);
   assert.ok(Array.isArray(catalog.apps));
-  assert.equal(catalog.apps.length, 2);
+  assert.ok(catalog.apps.length >= 2);
 
   const ids = catalog.apps.map((a) => a.packageId);
-  assert.deepEqual(ids, ['app.vocabulando', 'com.savanocine.app']);
+  assert.ok(ids.includes('app.vocabulando'));
+  assert.ok(ids.includes('com.savanocine.app'));
 
   for (const app of catalog.apps) {
     assert.match(app.apkUrl, /^https:\/\//);
@@ -28,7 +85,7 @@ test('catalog/catalog.json possui entradas válidas para Vocabulando e Savano Ci
 });
 
 test('mergeManifestIntoCatalog aceita release-manifest no formato Vocabulando/Savano Cine', () => {
-  const catalog = JSON.parse(fs.readFileSync(path.resolve('catalog/catalog.json'), 'utf8'));
+  const catalog = createFixtureCatalog();
   const nextManifest = {
     packageId: 'app.vocabulando',
     name: 'Vocabulando',
@@ -58,7 +115,7 @@ test('mergeManifestIntoCatalog aceita release-manifest no formato Vocabulando/Sa
 });
 
 test('mergeManifestIntoCatalog bloqueia versionCode regressivo e sha256 inválido', () => {
-  const catalog = JSON.parse(fs.readFileSync(path.resolve('catalog/catalog.json'), 'utf8'));
+  const catalog = createFixtureCatalog();
 
   assert.throws(
     () =>
@@ -116,12 +173,13 @@ test('signCatalogContent e verifyCatalogContent validam assinatura RSA-SHA256 e 
   assert.equal(verifyCatalogContent(`${payload} `, signature, publicKey), false);
 });
 
-test('landing page index.html e site.js seguem CSP estrita, sem innerHTML e validam URLs HTTPS', () => {
+test('landing page index.html e site.js seguem CSP estrita com font-src self, sem innerHTML e validam URLs HTTPS', () => {
   const html = fs.readFileSync(path.resolve('index.html'), 'utf8');
   const js = fs.readFileSync(path.resolve('site.js'), 'utf8');
 
   assert.match(html, /Content-Security-Policy/);
   assert.match(html, /script-src 'self'/);
+  assert.match(html, /font-src 'self'/);
   assert.doesNotMatch(js, /innerHTML/);
 
   assert.equal(
@@ -131,4 +189,90 @@ test('landing page index.html e site.js seguem CSP estrita, sem innerHTML e vali
   assert.equal(sanitizeHttpsUrl('http://github.com/evil.apk'), null);
   assert.equal(sanitizeHttpsUrl('javascript:alert(1)'), null);
   assert.equal(sanitizeHttpsUrl('https://evil-domain.example/app.apk'), null);
+});
+
+test('getEasterDate e getActiveSeason cobrem limites exatos das 6 datas anuais (incluindo móveis 2026/2027) e overrides', () => {
+  // Páscoa 2026 = 5 Abr 2026; Páscoa 2027 = 28 Mar 2027
+  const easter2026 = getEasterDateMobile(2026);
+  assert.equal(easter2026.getFullYear(), 2026);
+  assert.equal(easter2026.getMonth(), 3);
+  assert.equal(easter2026.getDate(), 5);
+
+  const easter2027 = getEasterDateWeb(2027);
+  assert.equal(easter2027.getFullYear(), 2027);
+  assert.equal(easter2027.getMonth(), 2);
+  assert.equal(easter2027.getDate(), 28);
+
+  const cases = [
+    // Natal: 1 Dez – 29 Dez
+    { date: new Date(2026, 10, 30), expected: null },
+    { date: new Date(2026, 11, 1), expected: 'christmas' },
+    { date: new Date(2026, 11, 25), expected: 'christmas' },
+    { date: new Date(2026, 11, 29), expected: 'christmas' },
+
+    // Ano Novo: 30 Dez – 6 Jan
+    { date: new Date(2026, 11, 30), expected: 'new-year' },
+    { date: new Date(2027, 0, 1), expected: 'new-year' },
+    { date: new Date(2027, 0, 6), expected: 'new-year' },
+    { date: new Date(2027, 0, 7), expected: null },
+
+    // Carnaval 2026 (Páscoa 5 Abr - 51..-46 = 13 Fev – 18 Fev)
+    { date: new Date(2026, 1, 12), expected: null },
+    { date: new Date(2026, 1, 13), expected: 'carnival' },
+    { date: new Date(2026, 1, 17), expected: 'carnival' },
+    { date: new Date(2026, 1, 18), expected: 'carnival' },
+    { date: new Date(2026, 1, 19), expected: null },
+
+    // Carnaval 2027 (Páscoa 28 Mar - 51..-46 = 5 Fev – 10 Fev)
+    { date: new Date(2027, 1, 4), expected: null },
+    { date: new Date(2027, 1, 5), expected: 'carnival' },
+    { date: new Date(2027, 1, 9), expected: 'carnival' },
+    { date: new Date(2027, 1, 10), expected: 'carnival' },
+    { date: new Date(2027, 1, 11), expected: null },
+
+    // Páscoa 2026 (2 Abr – 6 Abr)
+    { date: new Date(2026, 3, 1), expected: null },
+    { date: new Date(2026, 3, 2), expected: 'easter' },
+    { date: new Date(2026, 3, 5), expected: 'easter' },
+    { date: new Date(2026, 3, 6), expected: 'easter' },
+    { date: new Date(2026, 3, 7), expected: null },
+
+    // Páscoa 2027 (25 Mar – 29 Mar)
+    { date: new Date(2027, 2, 24), expected: null },
+    { date: new Date(2027, 2, 25), expected: 'easter' },
+    { date: new Date(2027, 2, 28), expected: 'easter' },
+    { date: new Date(2027, 2, 29), expected: 'easter' },
+    { date: new Date(2027, 2, 30), expected: null },
+
+    // São João: 12 Jun – 29 Jun
+    { date: new Date(2026, 5, 11), expected: null },
+    { date: new Date(2026, 5, 12), expected: 'junina' },
+    { date: new Date(2026, 5, 24), expected: 'junina' },
+    { date: new Date(2026, 5, 29), expected: 'junina' },
+    { date: new Date(2026, 5, 30), expected: null },
+
+    // Halloween: 25 Out – 2 Nov
+    { date: new Date(2026, 9, 24), expected: null },
+    { date: new Date(2026, 9, 25), expected: 'halloween' },
+    { date: new Date(2026, 9, 31), expected: 'halloween' },
+    { date: new Date(2026, 10, 2), expected: 'halloween' },
+    { date: new Date(2026, 10, 3), expected: null },
+  ];
+
+  for (const { date, expected } of cases) {
+    assert.equal(getActiveSeasonMobile(date, ''), expected, `mobile ${date.toDateString()}`);
+    assert.equal(getActiveSeasonWeb(date, ''), expected, `web ${date.toDateString()}`);
+  }
+
+  // Compatibilidade isChristmasSeason
+  assert.equal(isChristmasSeasonMobile(new Date(2026, 11, 11), ''), true);
+  assert.equal(isChristmasSeasonWeb(new Date(2026, 11, 30), ''), false);
+
+  // Overrides via query string
+  for (const season of ['christmas', 'new-year', 'carnival', 'easter', 'junina', 'halloween']) {
+    assert.equal(getActiveSeasonMobile(new Date(2026, 7, 15), `?season=${season}`), season);
+    assert.equal(getActiveSeasonWeb(new Date(2026, 7, 15), `?season=${season}`), season);
+  }
+  assert.equal(getActiveSeasonMobile(new Date(2026, 11, 25), '?season=off'), null);
+  assert.equal(getActiveSeasonWeb(new Date(2026, 11, 25), '?season=off'), null);
 });

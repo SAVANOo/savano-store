@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../theme/tokens';
+import { colors, radii } from '../theme/tokens';
 
 interface AppIconProps {
   uri: string;
   name: string;
   size?: number;
+  borderRadius?: number;
 }
 
-export function AppIcon({ uri, name, size = 56 }: AppIconProps) {
+export function AppIcon({ uri, name, size = 56, borderRadius = radii.inner }: AppIconProps) {
   const [failed, setFailed] = useState(false);
   const initial = name.trim().charAt(0).toUpperCase() || 'S';
 
@@ -17,7 +18,7 @@ export function AppIcon({ uri, name, size = 56 }: AppIconProps) {
       <View
         style={[
           styles.fallback,
-          { width: size, height: size, borderRadius: size * 0.25 },
+          { width: size, height: size, borderRadius },
         ]}
       >
         <Text style={[styles.initial, { fontSize: size * 0.42 }]}>{initial}</Text>
@@ -28,7 +29,7 @@ export function AppIcon({ uri, name, size = 56 }: AppIconProps) {
   return (
     <Image
       source={{ uri }}
-      style={[styles.image, { width: size, height: size, borderRadius: size * 0.25 }]}
+      style={[styles.image, { width: size, height: size, borderRadius }]}
       onError={() => setFailed(true)}
       resizeMode="cover"
     />

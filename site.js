@@ -1,7 +1,7 @@
 /**
  * Script da landing page estática (GitHub Pages) da Savano Store.
- * Renderiza o catalog.json usando apenas DOM APIs seguras (textContent) e validação estrita de URLs HTTPS,
- * além de animar partículas sutis em canvas respeitando prefers-reduced-motion.
+ * Renderiza o catalog.json usando apenas DOM APIs seguras (textContent / createElement)
+ * e validação estrita de URLs HTTPS, com inspetor de integridade SHA-256.
  */
 
 const ALLOWED_HTTPS_HOSTS = new Set([
@@ -32,98 +32,321 @@ export function formatBytes(bytes) {
   return `${value >= 100 || exp === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[exp]}`;
 }
 
-function initParticles() {
-  const canvas = document.getElementById('bgCanvas');
-  if (!canvas || typeof window === 'undefined') return;
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+const VALID_SEASONS = new Set([
+  'christmas',
+  'new-year',
+  'carnival',
+  'easter',
+  'junina',
+  'halloween',
+]);
 
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+export function getEasterDate(year) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31) - 1;
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month, day);
+}
 
-  let width = 0;
-  let height = 0;
-  const pointer = { x: -9999, y: -9999 };
-  const nodes = [];
-  const COUNT = 54;
-  const LINK_DIST = 125;
+function toDayIndex(date) {
+  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+}
 
-  function resize() {
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = width;
-    canvas.height = height;
+export function getActiveSeason(
+  now = new Date(),
+  search = typeof window !== 'undefined' && typeof window.location !== 'undefined'
+    ? window.location.search
+    : ''
+) {
+  if (typeof search === 'string' && search.length > 0) {
+    const params = new URLSearchParams(search);
+    const override = params.get('season');
+    if (override === 'off') return null;
+    if (override && VALID_SEASONS.has(override)) return override;
   }
 
-  resize();
-  window.addEventListener('resize', resize);
-  window.addEventListener('mousemove', (e) => {
-    pointer.x = e.clientX;
-    pointer.y = e.clientY;
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const day = now.getDate();
+
+  if (month === 11 && day >= 1 && day <= 29) return 'christmas';
+  if ((month === 11 && day >= 30) || (month === 0 && day <= 6)) return 'new-year';
+  if (month === 5 && day >= 12 && day <= 29) return 'junina';
+  if ((month === 9 && day >= 25) || (month === 10 && day <= 2)) return 'halloween';
+
+  const dayIdx = toDayIndex(now);
+  const easterIdx = toDayIndex(getEasterDate(year));
+
+  if (dayIdx >= easterIdx - 51 && dayIdx <= easterIdx - 46) return 'carnival';
+  if (dayIdx >= easterIdx - 3 && dayIdx <= easterIdx + 1) return 'easter';
+
+  return null;
+}
+
+export function isChristmasSeason(now = new Date(), search = '') {
+  return getActiveSeason(now, search) === 'christmas';
+}
+
+function createSvgElement(tag, attrs = {}) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, val] of Object.entries(attrs)) {
+    el.setAttribute(key, String(val));
+  }
+  return el;
+}
+
+function buildBrandSeasonalSvg(season) {
+  const svg = createSvgElement('svg', {
+    class: 'seasonal-brand-svg',
+    'data-season': season,
+    width: '32',
+    height: '22',
+    viewBox: '0 0 32 22',
+    fill: 'none',
+    'aria-hidden': 'true',
+    style: 'position:absolute;top:-8px;left:4px;pointer-events:none;',
   });
 
-  for (let i = 0; i < COUNT; i += 1) {
-    nodes.push({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.42,
-      vy: (Math.random() - 0.5) * 0.42,
-      r: 1.2 + Math.random() * 1.4,
-      accent: i % 3 === 0,
-    });
+  if (season === 'christmas') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M7 14C8.8 6.2 16.5 2.8 23.5 5C26.2 5.9 28 8.1 28.8 10.6L25.6 11.6C24.2 10.4 21.6 10.1 19.2 10.9L7 14Z',
+        fill: '#DC2626',
+      }),
+      createSvgElement('path', {
+        d: 'M12.5 12.7C15.2 8.5 20 6.6 24.8 7.1C26.6 8 28 9.3 28.8 10.6L25.6 11.6C23 10.5 18.5 10.8 12.5 12.7Z',
+        fill: '#991B1B',
+      }),
+      createSvgElement('rect', {
+        x: '5',
+        y: '12.4',
+        width: '18.5',
+        height: '4.4',
+        rx: '2.2',
+        fill: '#F8FAFC',
+        stroke: '#050506',
+        'stroke-width': '1',
+      }),
+      createSvgElement('circle', {
+        cx: '27.5',
+        cy: '11.2',
+        r: '2.6',
+        fill: '#F8FAFC',
+        stroke: '#050506',
+        'stroke-width': '1',
+      })
+    );
+  } else if (season === 'new-year') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M24 3L25.4 6.6L29 8L25.4 9.4L24 13L22.6 9.4L19 8L22.6 6.6Z',
+        fill: '#FDE68A',
+      }),
+      createSvgElement('path', {
+        d: 'M24 1V15M17 8H31',
+        stroke: '#F8FAFC',
+        'stroke-width': '1.1',
+        'stroke-linecap': 'round',
+      }),
+      createSvgElement('path', {
+        d: 'M7 11C11.5 7.8 16.5 7 21 8.4',
+        stroke: '#F59E0B',
+        'stroke-width': '1.3',
+        'stroke-linecap': 'round',
+      })
+    );
+  } else if (season === 'carnival') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M7 11C10 8 13.5 9 16 11C18.5 9 22 8 25 11C23 14 19.5 14.4 16 12.6C12.5 14.4 9 14 7 11Z',
+        fill: '#18181D',
+        stroke: '#F8FAFC',
+        'stroke-width': '1.2',
+        'stroke-linejoin': 'round',
+      }),
+      createSvgElement('circle', { cx: '11.5', cy: '11.2', r: '1.2', fill: '#F59E0B' }),
+      createSvgElement('circle', { cx: '20.5', cy: '11.2', r: '1.2', fill: '#22C55E' })
+    );
+  } else if (season === 'easter') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M12 15C10.5 9.2 11.4 4.8 13.4 4.6C15.1 4.4 16.1 8.4 15.6 13.2',
+        fill: '#121215',
+        stroke: '#F8FAFC',
+        'stroke-width': '1.4',
+        'stroke-linecap': 'round',
+      }),
+      createSvgElement('path', {
+        d: 'M20 15C21.5 9.2 20.6 4.8 18.6 4.6C16.9 4.4 15.9 8.4 16.4 13.2',
+        fill: '#121215',
+        stroke: '#F8FAFC',
+        'stroke-width': '1.4',
+        'stroke-linecap': 'round',
+      })
+    );
+  } else if (season === 'junina') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M3 8Q16 13 29 8',
+        stroke: '#9494A3',
+        'stroke-width': '1',
+        'stroke-linecap': 'round',
+      }),
+      createSvgElement('polygon', { points: '6,9 11,10 8.5,14.5', fill: '#F59E0B' }),
+      createSvgElement('polygon', { points: '13.5,10.2 18.5,10.2 16,15', fill: '#22C55E' }),
+      createSvgElement('polygon', { points: '21,10 26,9 23.5,14.5', fill: '#DC2626' })
+    );
+  } else if (season === 'halloween') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M5 16H27L23.5 14L17 4.5L9.5 14Z',
+        fill: '#27272A',
+        stroke: '#F8FAFC',
+        'stroke-width': '1.2',
+        'stroke-linejoin': 'round',
+      }),
+      createSvgElement('path', {
+        d: 'M9.5 14H23.5',
+        stroke: '#F59E0B',
+        'stroke-width': '2',
+        'stroke-linecap': 'round',
+      }),
+      createSvgElement('rect', { x: '15', y: '12.9', width: '2.8', height: '2.2', fill: '#F59E0B' })
+    );
   }
 
-  function tick() {
-    ctx.clearRect(0, 0, width, height);
+  return svg;
+}
 
-    for (let i = 0; i < nodes.length; i += 1) {
-      const a = nodes[i];
-      a.x += a.vx;
-      a.y += a.vy;
+function buildHeroSeasonalSvg(season) {
+  const svg = createSvgElement('svg', {
+    class: 'seasonal-hero-stars',
+    'data-season': season,
+    width: '76',
+    height: '48',
+    viewBox: '0 0 76 48',
+    fill: 'none',
+    'aria-hidden': 'true',
+  });
 
-      if (a.x < 0 || a.x > width) a.vx *= -1;
-      if (a.y < 0 || a.y > height) a.vy *= -1;
-
-      const distMouse = Math.hypot(pointer.x - a.x, pointer.y - a.y);
-      const nearMouse = distMouse < 160;
-
-      // Conexões constelação entre nós próximos
-      for (let j = i + 1; j < nodes.length; j += 1) {
-        const b = nodes[j];
-        const dist = Math.hypot(a.x - b.x, a.y - b.y);
-        if (dist < LINK_DIST) {
-          const alpha = (1 - dist / LINK_DIST) * (nearMouse ? 0.28 : 0.1);
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.strokeStyle =
-            a.accent || nearMouse
-              ? `rgba(34, 197, 94, ${alpha})`
-              : `rgba(248, 250, 252, ${alpha * 0.7})`;
-          ctx.lineWidth = 1;
-          ctx.stroke();
-        }
-      }
-
-      if (nearMouse) {
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(pointer.x, pointer.y);
-        ctx.strokeStyle = `rgba(34, 197, 94, ${(1 - distMouse / 160) * 0.3})`;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
-
-      ctx.beginPath();
-      ctx.arc(a.x, a.y, nearMouse ? a.r + 0.8 : a.r, 0, Math.PI * 2);
-      ctx.fillStyle =
-        a.accent || nearMouse ? 'rgba(34, 197, 94, 0.75)' : 'rgba(248, 250, 252, 0.28)';
-      ctx.fill();
-    }
-
-    window.requestAnimationFrame(tick);
+  if (season === 'christmas' || season === 'new-year') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M16 10L17.4 13.6L21 15L17.4 16.4L16 20L14.6 16.4L11 15L14.6 13.6Z',
+        fill: '#FDE68A',
+      }),
+      createSvgElement('path', {
+        d: 'M46 6L47.2 9.2L50.4 10.4L47.2 11.6L46 14.8L44.8 11.6L41.6 10.4L44.8 9.2Z',
+        fill: '#F59E0B',
+      }),
+      createSvgElement('path', {
+        d: 'M62 22L63.1 25.4L66.5 26.5L63.1 27.6L62 31L60.9 27.6L57.5 26.5L60.9 25.4Z M62 20V33 M55.5 26.5H68.5',
+        stroke: '#FDE68A',
+        'stroke-width': '1.2',
+        'stroke-linecap': 'round',
+      })
+    );
+  } else if (season === 'carnival') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M10 14C16 9 22 17 28 12',
+        stroke: '#22C55E',
+        'stroke-width': '1.6',
+        'stroke-linecap': 'round',
+      }),
+      createSvgElement('path', {
+        d: 'M34 10C40 15 46 7 52 12',
+        stroke: '#F59E0B',
+        'stroke-width': '1.6',
+        'stroke-linecap': 'round',
+      }),
+      createSvgElement('path', {
+        d: 'M46 22C52 17 58 25 64 20',
+        stroke: '#F8FAFC',
+        'stroke-width': '1.4',
+        'stroke-linecap': 'round',
+      })
+    );
+  } else if (season === 'easter') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M48 10L49.2 13L52.2 14.2L49.2 15.4L48 18.4L46.8 15.4L43.8 14.2L46.8 13Z',
+        fill: '#F8FAFC',
+      }),
+      createSvgElement('path', {
+        d: 'M62 20L63 22.5L65.5 23.5L63 24.5L62 27L61 24.5L58.5 23.5L61 22.5Z',
+        fill: '#9494A3',
+      })
+    );
+  } else if (season === 'junina') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M8 10Q40 20 70 10',
+        stroke: '#9494A3',
+        'stroke-width': '1.1',
+        'stroke-linecap': 'round',
+      }),
+      createSvgElement('polygon', { points: '16,12 24,13.5 20,21', fill: '#F59E0B' }),
+      createSvgElement('polygon', { points: '32,14.5 40,15 36,22.5', fill: '#22C55E' }),
+      createSvgElement('polygon', { points: '48,14 56,12.8 52,20.5', fill: '#DC2626' })
+    );
+  } else if (season === 'halloween') {
+    svg.append(
+      createSvgElement('path', {
+        d: 'M52 10A6 6 0 1 0 56.5 19.5A4.6 4.6 0 1 1 52 10Z',
+        fill: '#FDE68A',
+      }),
+      createSvgElement('path', {
+        d: 'M24 14L25 16.5L27.5 17.5L25 18.5L24 21L23 18.5L20.5 17.5L23 16.5Z',
+        fill: '#F59E0B',
+      })
+    );
   }
 
-  window.requestAnimationFrame(tick);
+  return svg;
+}
+
+function injectSeasonalDecor() {
+  if (typeof document === 'undefined') return;
+  const season = getActiveSeason();
+  if (!season) return;
+
+  const brandWrap = document.getElementById('brandLogoWrap');
+  if (brandWrap && !brandWrap.querySelector('.seasonal-brand-svg')) {
+    brandWrap.appendChild(buildBrandSeasonalSvg(season));
+  }
+
+  const heroSection = document.getElementById('heroSection');
+  if (heroSection && !heroSection.querySelector('.seasonal-hero-stars')) {
+    heroSection.appendChild(buildHeroSeasonalSvg(season));
+  }
+}
+
+function createInspectorField(labelText, codeText) {
+  const row = document.createElement('div');
+  row.className = 'inspector-row';
+
+  const label = document.createElement('span');
+  label.className = 'inspector-label';
+  label.textContent = labelText;
+
+  const code = document.createElement('code');
+  code.className = 'inspector-code';
+  code.textContent = codeText;
+
+  row.append(label, code);
+  return row;
 }
 
 function renderCatalog(catalog) {
@@ -167,12 +390,58 @@ function renderCatalog(catalog) {
     foot.className = 'app-foot';
 
     const meta = document.createElement('span');
-    meta.className = 'app-meta';
+    meta.className = 'app-meta tabular';
     meta.textContent = [app.category, `v${app.versionName}`, formatBytes(Number(app.sizeBytes))]
       .filter(Boolean)
       .join(' • ');
 
-    foot.appendChild(meta);
+    const actions = document.createElement('div');
+    actions.className = 'app-actions';
+
+    const inspector = document.createElement('div');
+    inspector.className = 'inspector-panel';
+    inspector.hidden = true;
+    const inspectorId = `inspector-${String(app.packageId || 'app').replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+    inspector.id = inspectorId;
+
+    inspector.appendChild(createInspectorField('PACKAGE ID', String(app.packageId || 'N/A')));
+    inspector.appendChild(createInspectorField('APK SHA-256', String(app.sha256 || 'N/A')));
+    if (app.signerSha256) {
+      inspector.appendChild(createInspectorField('SIGNER SHA-256', String(app.signerSha256)));
+    }
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'inspector-copy-btn';
+    copyBtn.textContent = 'Copiar SHA-256';
+    copyBtn.addEventListener('click', async () => {
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(String(app.sha256 || ''));
+        }
+        copyBtn.textContent = 'SHA-256 copiado';
+        setTimeout(() => {
+          copyBtn.textContent = 'Copiar SHA-256';
+        }, 2000);
+      } catch {
+        copyBtn.textContent = 'Selecione o hash acima';
+      }
+    });
+    inspector.appendChild(copyBtn);
+
+    const inspectBtn = document.createElement('button');
+    inspectBtn.type = 'button';
+    inspectBtn.className = 'app-inspect-btn';
+    inspectBtn.setAttribute('aria-expanded', 'false');
+    inspectBtn.setAttribute('aria-controls', inspectorId);
+    inspectBtn.textContent = 'Inspecionar SHA-256';
+    inspectBtn.addEventListener('click', () => {
+      const nextOpen = inspector.hidden;
+      inspector.hidden = !nextOpen;
+      inspectBtn.setAttribute('aria-expanded', String(nextOpen));
+      inspectBtn.textContent = nextOpen ? 'Ocultar SHA-256' : 'Inspecionar SHA-256';
+    });
+    actions.appendChild(inspectBtn);
 
     const safeApk = sanitizeHttpsUrl(app.apkUrl);
     if (safeApk) {
@@ -182,14 +451,39 @@ function renderCatalog(catalog) {
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
       link.textContent = 'Baixar APK';
-      foot.appendChild(link);
+      actions.appendChild(link);
     }
 
-    card.append(top, foot);
+    foot.append(meta, actions);
+    card.append(top, foot, inspector);
     grid.appendChild(card);
   }
 
   renderPhonePreviewApps(apps);
+}
+
+function renderCatalogError(onRetry) {
+  const grid = document.getElementById('appsGrid');
+  const status = document.getElementById('catalogStatus');
+  if (!grid || !status) return;
+
+  status.textContent = 'Falha ao carregar catálogo';
+  grid.replaceChildren();
+
+  const box = document.createElement('div');
+  box.className = 'error-state';
+
+  const msg = document.createElement('p');
+  msg.textContent = 'Não foi possível carregar o catálogo verificado agora.';
+
+  const retryBtn = document.createElement('button');
+  retryBtn.type = 'button';
+  retryBtn.className = 'retry-btn';
+  retryBtn.textContent = 'Tentar novamente';
+  retryBtn.addEventListener('click', onRetry);
+
+  box.append(msg, retryBtn);
+  grid.appendChild(box);
 }
 
 function renderPhonePreviewApps(apps) {
@@ -197,11 +491,9 @@ function renderPhonePreviewApps(apps) {
   if (!list || !apps.length) return;
   list.replaceChildren();
 
-  apps.slice(0, 2).forEach((app, idx) => {
-    const isUpdate = idx === 1;
+  apps.slice(0, 2).forEach((app) => {
     const card = document.createElement('div');
     card.className = 'phone-card';
-    if (isUpdate) card.style.borderColor = '#22c55e';
 
     const top = document.createElement('div');
     top.className = 'phone-card-top';
@@ -224,12 +516,12 @@ function renderPhonePreviewApps(apps) {
     top.appendChild(textWrap);
 
     const foot = document.createElement('div');
-    foot.className = 'phone-card-foot';
+    foot.className = 'phone-card-foot tabular';
     const meta = document.createElement('span');
     meta.textContent = [app.category, `v${app.versionName}`].filter(Boolean).join(' • ');
     const btn = document.createElement('span');
-    btn.className = isUpdate ? 'phone-btn green' : 'phone-btn';
-    btn.textContent = isUpdate ? 'Atualizar' : 'Instalar';
+    btn.className = 'phone-btn';
+    btn.textContent = 'Instalar';
     foot.append(meta, btn);
 
     card.append(top, foot);
@@ -240,38 +532,10 @@ function renderPhonePreviewApps(apps) {
 function initPhone3D() {
   const stage = document.getElementById('phone3d');
   if (!stage || typeof window === 'undefined') return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  // Preenche o corpo do celular e os cilindros das cameras com micro-camadas de 0.5px (zero linhas)
-  const frontFace = stage.querySelector('.phone-front');
-  for (let z = -8.5; z <= 8.5; z += 0.5) {
-    const core = document.createElement('div');
-    core.className = 'phone-core';
-    core.style.transform = `translateZ(${z}px)`;
-    stage.insertBefore(core, frontFace);
-  }
-
-  stage.querySelectorAll('.cam-island').forEach((island) => {
-    const firstChild = island.firstChild;
-    for (let z = -6; z <= -0.5; z += 0.5) {
-      const layer = document.createElement('div');
-      layer.className = 'cam-island-stack';
-      layer.style.transform = `translateZ(${z}px)`;
-      island.insertBefore(layer, firstChild);
-    }
-  });
-
-  stage.querySelectorAll('.cam-bump').forEach((bump) => {
-    const lens = bump.querySelector('.cam-lens');
-    for (let z = -5.5; z <= -0.5; z += 0.5) {
-      const ring = document.createElement('div');
-      ring.className = 'cam-stack';
-      ring.style.transform = `translateZ(${z}px)`;
-      bump.insertBefore(ring, lens);
-    }
-  });
-
-  let rotY = -18;
-  let rotX = 5;
+  let rotY = -14;
+  let rotX = 4;
   let isDown = false;
   let moved = false;
   let startX = 0;
@@ -298,7 +562,7 @@ function initPhone3D() {
     startX = e.clientX;
     startY = e.clientY;
     rotY += dx * 0.6;
-    rotX = Math.max(-28, Math.min(28, rotX - dy * 0.35));
+    rotX = Math.max(-24, Math.min(24, rotX - dy * 0.35));
     applyRotation();
   });
 
@@ -307,10 +571,9 @@ function initPhone3D() {
     isDown = false;
     stage.classList.remove('dragging');
     if (!moved) {
-      // Clique rápido gira frente <-> verso (3 câmeras)
       const normalized = ((rotY % 360) + 360) % 360;
-      rotY = normalized > 90 && normalized < 270 ? -18 : 162;
-      rotX = 5;
+      rotY = normalized > 90 && normalized < 270 ? -14 : 166;
+      rotX = 4;
       applyRotation();
     }
   }
@@ -319,21 +582,26 @@ function initPhone3D() {
   stage.addEventListener('pointercancel', stopDrag);
 }
 
-async function init() {
-  if (typeof document === 'undefined') return;
-  initParticles();
-  initPhone3D();
+async function loadCatalog() {
   const status = document.getElementById('catalogStatus');
+  if (status) status.textContent = 'Carregando catálogo...';
   try {
     const res = await fetch('./catalog/catalog.json', { headers: { Accept: 'application/json' } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     renderCatalog(data);
   } catch {
-    if (status) {
-      status.textContent = 'Disponível via GitHub Pages';
-    }
+    renderCatalogError(() => {
+      void loadCatalog();
+    });
   }
 }
 
-void init();
+function init() {
+  if (typeof document === 'undefined') return;
+  injectSeasonalDecor();
+  initPhone3D();
+  void loadCatalog();
+}
+
+init();

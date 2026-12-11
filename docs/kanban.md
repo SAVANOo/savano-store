@@ -15,6 +15,14 @@ Roteiro operacional do projeto. Cada entrega é quebrada em cartões pequenos, o
 
 ## Concluído
 
+### Ciclo 6 — Frontend Craft & Anti-AI-Slop (*Studio Ink / Savano Vault*)
+
+| ID | Prioridade | Cartão | Resultado esperado / Critério de verificação |
+| :--- | :--- | :--- | :--- |
+| `S6-01` | P0 | **Documentação Visual (`docs/design-preview.html` + `docs/style-guide.md`)** | Paleta semântica (Esmeralda/Âmbar), raios concêntricos (`22/12/10`), Cubo Selado `stroke-dashoffset` e preview interativo Mobile/Web |
+| `S6-02` | P0 | **Mobile Craft & Acessibilidade (`src/`)** | Tokens WCAG AA, `SavanoLogoAnimated` vetorial, `SkeletonAppCard`, remoção de `Pressable` aninhado, alvos `>= 44px`, `tabular-nums`, `KeyboardAvoidingView` |
+| `S6-03` | P0 | **Landing Web *Studio Ink* (`index.html` + `site.js` + `assets/fonts/`)** | Fontes `.woff2` auto-hospedadas (`font-src 'self'`), inspetor SHA-256 sem `innerHTML`, skeletons sem CLS, 0 violações `axe-core` |
+
 ### Ciclo 2 & 3 & 5 — Segurança Zero Trust, Identidade Visual, UX & Engineering Playbook
 
 | ID | Prioridade | Cartão | Resultado esperado / Critério de verificação |

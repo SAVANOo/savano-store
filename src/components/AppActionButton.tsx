@@ -1,18 +1,20 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
+  Animated,
   Pressable,
   StyleSheet,
   Text,
   View,
+  type LayoutChangeEvent,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
 import type { InstalledAppInfo } from '../../modules/savano-installer';
-import { colors, radii, spacing } from '../theme/tokens';
+import { colors, radii, spacing, tabularNums } from '../theme/tokens';
 import type { AppDownloadState, CatalogAppEntry } from '../types/catalog';
 import { computeAppStatus } from '../utils/format';
+import { SavanoLogoAnimated } from './SavanoLogoAnimated';
 
 interface AppActionButtonProps {
   app: CatalogAppEntry;
@@ -34,27 +36,68 @@ export function AppActionButton({
     download?.status === 'downloading' ||
     download?.status === 'verifying' ||
     download?.status === 'installing';
+  const isError = download?.status === 'error';
+
+  const [containerWidth, setContainerWidth] = useState(0);
+  const [progressAnim] = useState(() => new Animated.Value(0));
+
+  const normalizedProgress = isBusy
+    ? Math.max(0.08, Math.min(1, download?.progress || 0))
+    : 0;
+
+  useEffect(() => {
+    if (!isBusy) {
+      progressAnim.setValue(0);
+      return;
+    }
+    Animated.timing(progressAnim, {
+      toValue: normalizedProgress,
+      duration: 180,
+      useNativeDriver: true,
+    }).start();
+  }, [isBusy, normalizedProgress, progressAnim]);
+
+  const handleLayout = (event: LayoutChangeEvent) => {
+    const w = event.nativeEvent.layout.width;
+    if (w > 0 && w !== containerWidth) {
+      setContainerWidth(w);
+    }
+  };
 
   if (isBusy && download) {
     const pct = Math.round((download.progress || 0) * 100);
     const label =
       download.status === 'verifying'
-        ? 'Verificando SHA-256...'
+        ? 'Verificando integridade...'
         : download.status === 'installing'
           ? 'Abrindo instalador...'
           : `Baixando ${pct}%`;
 
+    const translateX = progressAnim.interpolate({
+      inputRange: [0, 1],
+      outputRange: [-containerWidth / 2, 0],
+    });
+
     return (
-      <View style={[styles.busyContainer, fullWidth && styles.fullWidth]}>
-        <View
-          style={[
-            styles.progressFill,
-            { width: `${Math.max(8, Math.min(100, pct))}%` },
-          ]}
-        />
+      <View
+        onLayout={handleLayout}
+        accessibilityRole="progressbar"
+        accessibilityLabel={`${label} ${app.name}`}
+        style={[styles.busyContainer, fullWidth && styles.fullWidth]}
+      >
+        {containerWidth > 0 ? (
+          <Animated.View
+            style={[
+              styles.progressFill,
+              {
+                transform: [{ translateX }, { scaleX: progressAnim }],
+              },
+            ]}
+          />
+        ) : null}
         <View style={styles.busyInner}>
-          <ActivityIndicator size="small" color={colors.emerald} />
-          <Text style={styles.busyText} numberOfLines={1}>
+          <SavanoLogoAnimated size={18} loop />
+          <Text style={[styles.busyText, tabularNums]} numberOfLines={1}>
             {label}
           </Text>
         </View>
@@ -66,8 +109,12 @@ export function AppActionButton({
   let variantStyle: StyleProp<ViewStyle> = styles.installBtn;
   let textStyle: StyleProp<TextStyle> = styles.installText;
 
-  if (status === 'update_available' && installed?.versionName) {
-    label = `Atualizar v${installed.versionName} → v${app.versionName}`;
+  if (isError) {
+    label = 'Tentar novamente';
+    variantStyle = styles.errorBtn;
+    textStyle = styles.errorText;
+  } else if (status === 'update_available') {
+    label = 'Atualizar';
     variantStyle = styles.updateBtn;
     textStyle = styles.updateText;
   } else if (status === 'up_to_date') {
@@ -102,7 +149,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 40,
+    minHeight: 44,
   },
   fullWidth: {
     width: '100%',
@@ -125,6 +172,15 @@ const styles = StyleSheet.create({
     color: '#031409',
     fontWeight: '700',
   },
+  errorBtn: {
+    backgroundColor: colors.dangerMuted,
+    borderWidth: 1,
+    borderColor: colors.danger,
+  },
+  errorText: {
+    color: colors.dangerText,
+    fontWeight: '700',
+  },
   openBtn: {
     backgroundColor: colors.surfaceHighlight,
     borderWidth: 1,
@@ -139,7 +195,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
   busyContainer: {
-    minHeight: 40,
+    minHeight: 44,
     borderRadius: radii.pill,
     backgroundColor: colors.surfaceHighlight,
     borderWidth: 1,
@@ -151,6 +207,7 @@ const styles = StyleSheet.create({
   progressFill: {
     position: 'absolute',
     left: 0,
+    right: 0,
     top: 0,
     bottom: 0,
     backgroundColor: colors.emeraldMuted,
