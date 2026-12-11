@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import bundledCatalog from '../../catalog/catalog.json';
 import type { StoreCatalog } from '../types/catalog';
+import { filterAndroidCatalogApps } from '../utils/catalogPlatforms';
 
 const STORAGE_KEYS = {
   CATALOG_URL: '@savano_store/catalog_url',
@@ -21,36 +22,13 @@ function assertSafeCatalogUrl(url: string): string {
   return normalized;
 }
 
-function isAndroidCatalogApp(data: unknown): data is StoreCatalog['apps'][number] {
-  if (!data || typeof data !== 'object') return false;
-  const app = data as Partial<StoreCatalog['apps'][number]>;
-  return (
-    typeof app.packageId === 'string' &&
-    typeof app.name === 'string' &&
-    typeof app.tagline === 'string' &&
-    typeof app.iconUrl === 'string' &&
-    typeof app.versionName === 'string' &&
-    typeof app.versionCode === 'number' &&
-    Number.isInteger(app.versionCode) &&
-    typeof app.abi === 'string' &&
-    typeof app.apkUrl === 'string' &&
-    typeof app.sizeBytes === 'number' &&
-    Number.isFinite(app.sizeBytes) &&
-    app.sizeBytes > 0 &&
-    typeof app.sha256 === 'string' &&
-    /^[a-fA-F0-9]{64}$/.test(app.sha256) &&
-    typeof app.releasedAt === 'string' &&
-    Array.isArray(app.changelog)
-  );
-}
-
 function parseAndroidCatalog(data: unknown): StoreCatalog | null {
   if (!data || typeof data !== 'object') return null;
   const candidate = data as Partial<StoreCatalog> & { apps?: unknown[] };
   if (!Array.isArray(candidate.apps)) return null;
   return {
     ...(data as StoreCatalog),
-    apps: candidate.apps.filter(isAndroidCatalogApp),
+    apps: filterAndroidCatalogApps(candidate.apps),
   };
 }
 

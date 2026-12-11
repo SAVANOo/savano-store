@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { filterDesktopCatalogApps, getTargetArtifact } from './catalog';
 import { SavanoLogoDesktop } from './components/SavanoLogoDesktop';
 import { getActiveSeason, type SeasonId } from '../../../src/utils/seasonal';
 import type {
@@ -17,23 +18,13 @@ const DEFAULT_CATALOG_URL =
 const STORAGE_URL_KEY = 'savano_store_desktop_catalog_url';
 
 type TabId = 'explore' | 'settings';
-type FilterId = 'all' | 'desktop' | 'installed' | 'updates';
+type FilterId = 'all' | 'installed' | 'updates';
 
 function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB';
   const mb = bytes / (1024 * 1024);
   if (mb < 1) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${mb.toFixed(1)} MB`;
-}
-
-function getTargetArtifact(
-  entry: CatalogAppEntry,
-  os: string,
-): PlatformArtifact | null {
-  if (!entry.platforms) return null;
-  if (os === 'windows') return entry.platforms.windows ?? null;
-  if (os === 'linux') return entry.platforms.linux ?? null;
-  return entry.platforms.windows ?? entry.platforms.linux ?? null;
 }
 
 export const App: React.FC = () => {
@@ -186,17 +177,20 @@ export const App: React.FC = () => {
     }
   };
 
+  const platformApps = useMemo(
+    () => filterDesktopCatalogApps(catalog?.apps ?? [], platformInfo.os),
+    [catalog, platformInfo.os],
+  );
+
   const apps = useMemo(() => {
-    const list = catalog?.apps ?? [];
     const term = search.trim().toLowerCase();
-    return list.filter((item) => {
+    return platformApps.filter((item) => {
       const artifact = getTargetArtifact(item, platformInfo.os);
       const installed = installedMap[item.packageId];
       const hasUpdate = Boolean(
         installed && artifact && installed.versionName !== artifact.versionName,
       );
 
-      if (filter === 'desktop' && !artifact) return false;
       if (filter === 'installed' && !installed) return false;
       if (filter === 'updates' && !hasUpdate) return false;
       if (!term) return true;
@@ -206,7 +200,7 @@ export const App: React.FC = () => {
         (item.category ?? '').toLowerCase().includes(term)
       );
     });
-  }, [catalog, search, filter, installedMap, platformInfo.os]);
+  }, [platformApps, search, filter, installedMap, platformInfo.os]);
 
   const updatesCount = useMemo(() => {
     return (catalog?.apps ?? []).filter((item) => {
@@ -304,7 +298,6 @@ export const App: React.FC = () => {
                 {(
                   [
                     ['all', 'Todos'],
-                    ['desktop', 'Disponíveis no PC'],
                     ['installed', 'Instalados'],
                     ['updates', `Atualizações (${updatesCount})`],
                   ] as const
@@ -348,7 +341,11 @@ export const App: React.FC = () => {
               </div>
             ) : apps.length === 0 ? (
               <div className="empty-box">
-                <p>Nenhum aplicativo corresponde aos filtros selecionados.</p>
+                <p>
+                  {catalog && filter === 'all' && !platformApps.length && !search.trim()
+                    ? 'Nenhum aplicativo está publicado para esta plataforma.'
+                    : 'Nenhum aplicativo corresponde aos filtros selecionados.'}
+                </p>
                 <button
                   type="button"
                   className="btn-secondary"

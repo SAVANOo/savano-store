@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { mergeManifestIntoCatalog } from '../scripts/publish-release.mjs';
 import { signCatalogContent, verifyCatalogContent } from '../scripts/sign-catalog.mjs';
+import { filterDesktopCatalogApps } from '../apps/desktop/src/catalog.ts';
 import {
   detectVisitorOs,
   getPrimaryDownload,
@@ -13,6 +14,7 @@ import {
   isChristmasSeason as isChristmasSeasonWeb,
   sanitizeHttpsUrl,
 } from '../site.js';
+import { filterAndroidCatalogApps } from '../src/utils/catalogPlatforms.ts';
 import {
   getActiveSeason as getActiveSeasonMobile,
   getEasterDate as getEasterDateMobile,
@@ -302,4 +304,72 @@ test('detectVisitorOs identifica android, windows e linux e schema aceita apps n
   assert.ok(schema.definitions.PlatformArtifact.properties.executable);
   assert.equal(appSchema.required.includes('apkUrl'), false);
   assert.ok(appSchema.anyOf.some((branch) => branch.required.includes('platforms')));
+});
+
+test('cada cliente lista apenas apps com artefato para a própria plataforma', () => {
+  const shared = {
+    packageId: 'com.savano.test',
+    name: 'Test App',
+    tagline: 'App multiplataforma',
+    iconUrl: 'https://example.com/icon.png',
+    versionName: '1.0.0',
+    releasedAt: '2026-12-11T00:00:00Z',
+    changelog: [],
+  };
+  const androidApp = {
+    ...shared,
+    versionCode: 1,
+    abi: 'arm64-v8a',
+    apkUrl: 'https://example.com/app.apk',
+    sizeBytes: 100,
+    sha256: 'a'.repeat(64),
+  };
+  const windowsApp = {
+    ...shared,
+    packageId: 'com.savano.windows',
+    platforms: {
+      windows: {
+        url: 'https://example.com/app.exe',
+        sha256: 'b'.repeat(64),
+        sizeBytes: 200,
+        format: 'exe',
+        executable: 'app.exe',
+        versionName: '1.0.0',
+      },
+    },
+  };
+  const linuxApp = {
+    ...shared,
+    packageId: 'com.savano.linux',
+    platforms: {
+      linux: {
+        url: 'https://example.com/app.AppImage',
+        sha256: 'c'.repeat(64),
+        sizeBytes: 300,
+        format: 'appimage',
+        executable: 'app.AppImage',
+        versionName: '1.0.0',
+      },
+    },
+  };
+  const multiplatformApp = {
+    ...androidApp,
+    packageId: 'com.savano.multiplatform',
+    platforms: windowsApp.platforms,
+  };
+  const entries = [androidApp, windowsApp, linuxApp, multiplatformApp];
+
+  assert.deepEqual(
+    filterAndroidCatalogApps(entries).map((app) => app.packageId),
+    ['com.savano.test', 'com.savano.multiplatform'],
+  );
+  assert.deepEqual(
+    filterDesktopCatalogApps(entries, 'windows').map((app) => app.packageId),
+    ['com.savano.windows', 'com.savano.multiplatform'],
+  );
+  assert.deepEqual(
+    filterDesktopCatalogApps(entries, 'linux').map((app) => app.packageId),
+    ['com.savano.linux'],
+  );
+  assert.deepEqual(filterDesktopCatalogApps(entries, 'android'), []);
 });

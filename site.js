@@ -646,7 +646,7 @@ export function detectVisitorOs(userAgent = '') {
 const PLATFORM_DOWNLOADS = {
   windows: {
     label: 'Baixar para Windows (.exe)',
-    href: 'https://github.com/SAVANOo/savano-store/releases/download/v1.1.0/savano-store-desktop-v1.1.0-windows-x64.exe',
+    href: 'https://github.com/SAVANOo/savano-store/releases/download/v1.1.1/savano-store-desktop-v1.1.1-windows-x64-setup.exe',
   },
   android: {
     label: 'Baixar APK Android',
@@ -654,7 +654,7 @@ const PLATFORM_DOWNLOADS = {
   },
   linux: {
     label: 'Ver opções Linux',
-    href: 'https://github.com/SAVANOo/savano-store/releases/tag/v1.1.0',
+    href: 'https://github.com/SAVANOo/savano-store/releases',
   },
 };
 
