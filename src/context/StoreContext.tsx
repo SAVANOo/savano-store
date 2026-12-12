@@ -33,6 +33,10 @@ import {
   saveCatalogUrl,
 } from '../services/catalogService';
 import {
+  ensureBackgroundUpdatesRegistered,
+  saveInstalledSnapshot,
+} from '../services/backgroundUpdateService';
+import {
   appendInstallHistory,
   loadInstallHistory,
   type InstallHistoryEntry,
@@ -43,6 +47,7 @@ import type {
   StoreCatalog,
 } from '../types/catalog';
 import { computeAppStatus } from '../utils/format';
+import { toInstalledSnapshot } from '../utils/updateNotifier';
 
 interface PendingInstall {
   packageId: string;
@@ -166,6 +171,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     setInstalledMap(installed);
     setCanInstallPackages(canRequestPackageInstalls());
+    // Snapshot usado pelo check periódico em background (WorkManager)
+    void saveInstalledSnapshot(toInstalledSnapshot(installed));
   }, []);
 
   const syncWithUrl = useCallback(
@@ -213,6 +220,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
       await refreshSystemState(cached.catalog.apps);
       await syncWithUrl(savedUrl, cached.catalog.apps);
+      await ensureBackgroundUpdatesRegistered();
     })();
 
     return () => {

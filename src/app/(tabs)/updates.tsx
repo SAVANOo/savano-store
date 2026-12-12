@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -14,6 +14,12 @@ import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { openInstallPermissionSettings } from '../../../modules/savano-installer';
+import {
+  disableBackgroundUpdates,
+  enableBackgroundUpdates,
+  getBackgroundUpdatesStatus,
+  type BackgroundUpdatesStatus,
+} from '../../services/backgroundUpdateService';
 import { AppCard } from '../../components/AppCard';
 import { useStore } from '../../context/StoreContext';
 import { colors, radii, spacing, tabularNums } from '../../theme/tokens';
@@ -41,7 +47,42 @@ export default function UpdatesAndConfigScreen() {
   const [savingUrl, setSavingUrl] = useState(false);
   const [adminTaps, setAdminTaps] = useState(0);
   const [adminUnlocked, setAdminUnlocked] = useState(__DEV__);
+  const [bgStatus, setBgStatus] = useState<BackgroundUpdatesStatus | null>(null);
+  const [bgBusy, setBgBusy] = useState(false);
   const urlInput = draftUrl ?? catalogUrl;
+
+  useEffect(() => {
+    let active = true;
+    void getBackgroundUpdatesStatus().then((status) => {
+      if (active) setBgStatus(status);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const onToggleBackgroundUpdates = useCallback(async () => {
+    if (bgBusy) return;
+    setBgBusy(true);
+    try {
+      const isOn = bgStatus?.registered === true;
+      const next = isOn ? await disableBackgroundUpdates() : await enableBackgroundUpdates();
+      setBgStatus(next);
+
+      if (!isOn && next.permission !== 'granted') {
+        Alert.alert(
+          'Notificações bloqueadas',
+          'Autorize as notificações da Savano Store nas configurações do Android para receber o aviso de novas versões.',
+          [
+            { text: 'Agora não', style: 'cancel' },
+            { text: 'Abrir Configurações', onPress: () => openInstallPermissionSettings() },
+          ]
+        );
+      }
+    } finally {
+      setBgBusy(false);
+    }
+  }, [bgBusy, bgStatus]);
 
   const pendingUpdates = useMemo(() => {
     const apps = catalog?.apps ?? [];
@@ -144,6 +185,46 @@ export default function UpdatesAndConfigScreen() {
                 style={({ pressed }) => [styles.dangerBtn, pressed && styles.pressed]}
               >
                 <Text style={styles.dangerBtnText}>Limpar Cache</Text>
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={styles.card}>
+            <View style={styles.rowBetween}>
+              <View style={styles.colFlex}>
+                <Text style={styles.cardTitle}>Verificação Periódica</Text>
+                <Text style={styles.cardSub}>
+                  A cada 12h o Android consulta o catálogo e notifica quando um app instalado tiver
+                  nova versão.
+                </Text>
+                <Text
+                  style={[
+                    styles.cardSub,
+                    tabularNums,
+                    bgStatus?.registered ? styles.diagOk : styles.diagWarn,
+                  ]}
+                  accessibilityLiveRegion="polite"
+                >
+                  Status: {bgStatus ? (bgStatus.registered ? 'Ativa' : 'Inativa') : 'Carregando...'}
+                  {bgStatus?.permission === 'denied'
+                    ? ' • notificações bloqueadas no sistema'
+                    : ''}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => void onToggleBackgroundUpdates()}
+                disabled={bgBusy || !bgStatus}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: bgStatus?.registered === true, disabled: bgBusy }}
+                accessibilityLabel="Ativar verificação periódica de atualizações em background"
+                style={({ pressed }) => [
+                  bgStatus?.registered ? styles.toggleOn : styles.toggleOff,
+                  (pressed || bgBusy) && styles.pressed,
+                ]}
+              >
+                <Text style={styles.toggleText}>
+                  {bgStatus?.registered ? 'Ativada' : 'Ativar'}
+                </Text>
               </Pressable>
             </View>
           </View>
@@ -366,6 +447,33 @@ const styles = StyleSheet.create({
   },
   diagWarn: {
     color: colors.warning,
+  },
+  toggleOn: {
+    backgroundColor: colors.emeraldMuted,
+    borderWidth: 1,
+    borderColor: colors.emerald,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.lg,
+    minHeight: 44,
+    minWidth: 96,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toggleOff: {
+    backgroundColor: colors.surfaceHighlight,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.lg,
+    minHeight: 44,
+    minWidth: 96,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toggleText: {
+    color: colors.textPrimary,
+    fontSize: 13,
+    fontWeight: '700',
   },
   input: {
     backgroundColor: colors.bg,
