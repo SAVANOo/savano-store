@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "storeName": "Savano Store",
-  "updatedAt": "2026-12-11T20:52:37Z",
+  "updatedAt": "2026-12-12T21:51:44.154Z",
   "apps": [
     {
       "packageId": "app.vocabulando",
@@ -94,6 +94,25 @@
           "releasedAt": "2026-12-11T20:13:59Z"
         }
       }
+    },
+    {
+      "packageId": "com.savanostore.app",
+      "name": "Savano Store",
+      "tagline": "Loja pessoal Android para distribuir e atualizar seus APKs com SHA-256.",
+      "category": "Utilitários",
+      "iconUrl": "https://raw.githubusercontent.com/SAVANOo/savano-store/main/assets/icon.png",
+      "versionName": "1.0.1",
+      "versionCode": 10001,
+      "abi": "universal",
+      "apkUrl": "https://github.com/SAVANOo/savano-store/releases/download/v1.0.1/savano-store-v1.0.1-universal.apk",
+      "sizeBytes": 101560508,
+      "sha256": "60480d2f7cdaa06b5abaa4e0fa325c7bdb5e2ff13f087ff6423ea023ad1a9397",
+      "signerSha256": "6578d7303799063abf3e7f0d316d71554843e9b0722ddfe7847871f25d6103ec",
+      "releasedAt": "2026-12-11T19:16:13Z",
+      "minSdkVersion": 24,
+      "changelog": [
+        "Build de release v1.0.1 da Savano Store com verificacao SHA-256 e pinning de certificado"
+      ]
     }
   ]
 }

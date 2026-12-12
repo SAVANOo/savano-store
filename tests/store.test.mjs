@@ -20,6 +20,12 @@ import {
   getEasterDate as getEasterDateMobile,
   isChristmasSeason as isChristmasSeasonMobile,
 } from '../src/utils/seasonal.ts';
+import {
+  buildUpdateNotification,
+  buildUpdateSignature,
+  findPendingUpdates,
+  toInstalledSnapshot,
+} from '../src/utils/updateNotifier.ts';
 
 function createFixtureCatalog() {
   return {
@@ -381,4 +387,88 @@ test('o instalador Windows e o desinstalador usam o ícone Savano', () => {
 
   assert.equal(config.bundle.windows.nsis.installerIcon, 'icons/icon.ico');
   assert.equal(config.bundle.windows.nsis.uninstallerIcon, 'icons/icon.ico');
+});
+
+test('findPendingUpdates detecta apenas apps instalados com versão anterior (inclui a própria loja)', () => {
+  const catalog = createFixtureCatalog();
+  catalog.apps.push({
+    packageId: 'com.savanostore.app',
+    name: 'Savano Store',
+    tagline: 'Loja',
+    iconUrl: 'https://raw.githubusercontent.com/SAVANOo/savano-store/main/assets/icon.png',
+    versionName: '1.0.2',
+    versionCode: 10002,
+    abi: 'universal',
+    apkUrl: 'https://github.com/SAVANOo/savano-store/releases/download/v1.0.2/app.apk',
+    sizeBytes: 100,
+    sha256: '5'.repeat(64),
+    releasedAt: '2026-11-25T10:00:00Z',
+    changelog: ['x'],
+  });
+
+  const snapshot = { 'app.vocabulando': 1, 'com.savanocine.app': 10000 };
+
+  const pending = findPendingUpdates(catalog, snapshot, 10001);
+  assert.deepEqual(
+    pending.map((p) => p.packageId),
+    ['com.savanostore.app'],
+  );
+
+  const notInstalled = findPendingUpdates(catalog, {}, 10002);
+  assert.deepEqual(notInstalled, []);
+
+  const outdated = findPendingUpdates(catalog, { 'com.savanocine.app': 9999 }, 10002);
+  assert.deepEqual(
+    outdated.map((p) => `${p.packageId}@${p.versionCode}`),
+    ['com.savanocine.app@10000'],
+  );
+  assert.equal(outdated[0].currentVersionCode, 9999);
+});
+
+test('buildUpdateSignature é estável e buildUpdateNotification resume até 3 apps', () => {
+  const updates = [
+    { packageId: 'b.app', name: 'Beta', versionName: '2.0.0', versionCode: 20, currentVersionCode: 10 },
+    { packageId: 'a.app', name: 'Alfa', versionName: '1.5.0', versionCode: 15, currentVersionCode: 10 },
+  ];
+
+  assert.equal(buildUpdateSignature(updates), 'a.app@15|b.app@20');
+  assert.equal(buildUpdateSignature([...updates].reverse()), 'a.app@15|b.app@20');
+  assert.equal(buildUpdateSignature([]), '');
+
+  assert.equal(buildUpdateNotification([]), null);
+  const single = buildUpdateNotification([updates[1]]);
+  assert.equal(single.title, '1 atualização disponível na Savano Store');
+  assert.match(single.body, /Alfa v1\.5\.0/);
+
+  const many = buildUpdateNotification([
+    ...updates,
+    { packageId: 'c.app', name: 'Gama', versionName: '3.0.0', versionCode: 30, currentVersionCode: 1 },
+    { packageId: 'd.app', name: 'Delta', versionName: '4.0.0', versionCode: 40, currentVersionCode: 1 },
+  ]);
+  assert.equal(many.title, '4 atualizações disponíveis na Savano Store');
+  assert.match(many.body, /e mais 1\.$/);
+});
+
+test('toInstalledSnapshot ignora apps ausentes e mantém versionCode numérico', () => {
+  assert.deepEqual(
+    toInstalledSnapshot({
+      'app.vocabulando': { installed: true, versionCode: 10003, versionName: '1.0.3' },
+      'com.savanocine.app': { installed: false, versionCode: null, versionName: null },
+    }),
+    { 'app.vocabulando': 10003 },
+  );
+  assert.deepEqual(toInstalledSnapshot(null), {});
+});
+
+test('serviço de check em background usa HTTPS, TaskManager e notificação local', () => {
+  const service = fs.readFileSync(
+    path.resolve('src/services/backgroundUpdateService.ts'),
+    'utf8',
+  );
+  assert.match(service, /expo-background-task/);
+  assert.match(service, /TaskManager\.defineTask/);
+  assert.match(service, /Notifications\.scheduleNotificationAsync/);
+  assert.match(service, /getSavedCatalogUrl/);
+  assert.match(service, /BackgroundTask\.registerTaskAsync/);
+  assert.doesNotMatch(service, /http:\/\//);
 });

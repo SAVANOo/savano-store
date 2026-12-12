@@ -47,6 +47,10 @@ function parseArgs(argv) {
   return args;
 }
 
+function stripBom(text) {
+  return text.replace(/^\uFEFF/, '');
+}
+
 function sha256File(filePath) {
   const hash = crypto.createHash('sha256');
   const data = fs.readFileSync(filePath);
@@ -160,7 +164,7 @@ function main() {
 
   const manifestPath = path.resolve(args.manifest);
   const catalogPath = path.resolve(args.catalog || 'catalog/catalog.json');
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const manifest = JSON.parse(stripBom(fs.readFileSync(manifestPath, 'utf8')));
 
   if (args.apk) {
     const apkPath = path.resolve(args.apk);
@@ -182,7 +186,7 @@ function main() {
   };
 
   if (fs.existsSync(catalogPath)) {
-    catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+    catalog = JSON.parse(stripBom(fs.readFileSync(catalogPath, 'utf8')));
     if (!Array.isArray(catalog.apps)) {
       catalog.apps = [];
     }

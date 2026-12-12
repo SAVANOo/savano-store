@@ -6,18 +6,20 @@ Roteiro operacional do projeto. Cada entrega é quebrada em cartões pequenos, o
 
 ## Em andamento / Próximo Ciclo
 
-| ID | Prioridade | Cartão | Resultado esperado / Critério de verificação |
-| :--- | :--- | :--- | :--- |
-| `S4-01` | P1 | **Auto-Atualização da Savano Store (`scripts/build-store-release.ps1`)** | Script de build + manifest + `gh release` pronto; pendente apenas publicar o primeiro APK release da própria loja |
-| `S4-02` | P2 | **Check Periódico em Background + Notificação Local** | Notificar quando Vocabulando, Savano Cine ou Savano Store tiverem atualização pendente |
-| `S7-01` | P0 | **Contrato Multiplataforma `platforms.{windows,linux}` no Catálogo** | `catalog/catalog.schema.json` e `tests/store.test.mjs` validam artefatos desktop retrocompatíveis |
-| `S7-02` | P0 | **Backend Rust Tauri v2 (`apps/desktop/src-tauri`)** | Download HTTPS com progresso, verificação `SHA-256`, extração segura, `launch_app` e `cargo test` verde |
-| `S7-03` | P0 | **UI Desktop *Studio Ink* (`apps/desktop/src`)** | Explorar/Biblioteca, Instalar/Atualizar/Abrir/Desinstalar, inspetor SHA-256, motor sazonal multi-datas e 0 violações WCAG AA |
-| `S7-04` | P0 | **Landing Multiplataforma (`index.html` + `site.js`) & Release Desktop `v1.1.0`** | Detecção de SO (Windows/Android/Linux), download direto do executável Windows e badges de plataforma |
+Nenhum cartão pendente. Backlog zerado em 2026-12-12 (Ciclos 4 e 7 concluídos).
 
 ---
 
 ## Concluído
+
+### Ciclo 7 — Savano Store Desktop (Tauri v2) & Contrato Multiplataforma
+
+| ID | Prioridade | Cartão | Resultado esperado / Critério de verificação |
+| :--- | :--- | :--- | :--- |
+| `S7-01` | P0 | **Contrato Multiplataforma `platforms.{windows,linux}` no Catálogo** | `catalog/catalog.schema.json` e `tests/store.test.mjs` validam artefatos desktop retrocompatíveis (`schemaVersion: 1`, `apkUrl` opcional quando `platforms` existe) |
+| `S7-02` | P0 | **Backend Rust Tauri v2 (`apps/desktop/src-tauri`)** | Download HTTPS com progresso, verificação `SHA-256`, extração segura anti-traversal, `launch_app` e `cargo test` verde (5 testes) |
+| `S7-03` | P0 | **UI Desktop *Studio Ink* (`apps/desktop/src`)** | Explorar/Biblioteca, Instalar/Atualizar/Abrir/Desinstalar, inspetor SHA-256, motor sazonal multi-datas e tokens WCAG AA |
+| `S7-04` | P0 | **Landing Multiplataforma (`index.html` + `site.js`) & Release Desktop** | Detecção de SO (Windows/Android/Linux), download direto do executável Windows e badges de plataforma; releases `v1.1.0` → `v1.1.2` publicados |
 
 ### Ciclo 6 — Frontend Craft & Anti-AI-Slop (*Studio Ink / Savano Vault*)
 
@@ -26,6 +28,13 @@ Roteiro operacional do projeto. Cada entrega é quebrada em cartões pequenos, o
 | `S6-01` | P0 | **Documentação Visual (`docs/design-preview.html` + `docs/style-guide.md`)** | Paleta semântica (Esmeralda/Âmbar), raios concêntricos (`22/12/10`), Cubo Selado `stroke-dashoffset` e preview interativo Mobile/Web |
 | `S6-02` | P0 | **Mobile Craft & Acessibilidade (`src/`)** | Tokens WCAG AA, `SavanoLogoAnimated` vetorial, `SkeletonAppCard`, remoção de `Pressable` aninhado, alvos `>= 44px`, `tabular-nums`, `KeyboardAvoidingView` |
 | `S6-03` | P0 | **Landing Web *Studio Ink* (`index.html` + `site.js` + `assets/fonts/`)** | Fontes `.woff2` auto-hospedadas (`font-src 'self'`), inspetor SHA-256 sem `innerHTML`, skeletons sem CLS, 0 violações `axe-core` |
+
+### Ciclo 4 — Auto-Atualização, Notificações em Background & Playbook
+
+| ID | Prioridade | Cartão | Resultado esperado / Critério de verificação |
+| :--- | :--- | :--- | :--- |
+| `S4-01` | P1 | **Auto-Atualização da Savano Store (`scripts/build-store-release.ps1`)** | Script de build + manifest + `gh release` (`v1.0.0`, `v1.0.1`) e `com.savanostore.app` agora publicado no `catalog/catalog.json` com `signerSha256`, viabilizando o auto-update |
+| `S4-02` | P2 | **Check Periódico em Background + Notificação Local** | `expo-background-task` (WorkManager, 12h) + `expo-notifications` local via `src/services/backgroundUpdateService.ts`; toggle em Ajustes, snapshot de versões instaladas no `StoreContext` e funções puras testadas em `src/utils/updateNotifier.ts` |
 
 ### Ciclo 2 & 3 & 5 — Segurança Zero Trust, Identidade Visual, UX & Engineering Playbook
 

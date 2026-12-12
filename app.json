@@ -27,7 +27,17 @@
     },
     "plugins": [
       "expo-router",
-      "./plugins/withSavanoReleaseConfig"
+      "./plugins/withSavanoReleaseConfig",
+      "expo-background-task",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#22C55E",
+          "defaultChannel": "savano-updates",
+          "enableRemoteNotifications": false
+        }
+      ]
     ]
   }
 }
