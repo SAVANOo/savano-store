@@ -51,13 +51,13 @@ O `--manifest` acima só descreve a linha Android. Para registrar (ou atualizar)
   "packageId": "com.savanostore.app",
   "platform": "windows",
   "artifact": {
-    "url": "https://github.com/SAVANOo/savano-store/releases/download/v1.1.2/savano-store-desktop-v1.1.2-windows-x64-portable.zip",
-    "sha256": "<64 hex>",
-    "sizeBytes": 12345678,
+    "url": "https://github.com/SAVANOo/savano-store/releases/download/v1.1.3/savano-store-desktop-v1.1.3-windows-x64-portable.zip",
+    "sha256": "6155ecf4f5e59eb5240084896d0d20667ffd15ec5ab00a6260d2cd9b5320905f",
+    "sizeBytes": 4135573,
     "format": "zip",
     "executable": "savano-store-desktop.exe",
-    "versionName": "1.1.2",
-    "releasedAt": "2026-12-11T21:09:05Z"
+    "versionName": "1.1.3",
+    "releasedAt": "2026-12-13T13:53:55Z"
   }
 }
 ```
