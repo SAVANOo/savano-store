@@ -31,6 +31,13 @@ const PROGUARD_RULES = `
 -keep class com.savanostore.installer.** { *; }
 -keepclassmembers class com.savanostore.installer.** { *; }
 -keepattributes Signature,InnerClasses,EnclosingMethod
+
+# WorkManager + Room (expo-background-task): o R8 remove o construtor gerado
+# de WorkDatabase_Impl e o WorkManagerInitializer falha com NoSuchMethodException.
+-keep class androidx.work.** { *; }
+-keep class androidx.room.** { *; }
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keepclassmembers class * extends androidx.room.RoomDatabase { <init>(...); }
 `;
 
 // Rule 1.3: em Windows com caminho acentuado o CMake/Ninja (expo-modules-core)
@@ -116,7 +123,7 @@ function withSavanoReleaseConfig(config) {
       );
       if (fs.existsSync(proguardPath)) {
         const current = fs.readFileSync(proguardPath, 'utf8');
-        if (!current.includes('com.savanostore.installer')) {
+        if (!current.includes('androidx.work')) {
           fs.writeFileSync(proguardPath, `${current}\n${PROGUARD_RULES}`, 'utf8');
         }
       }
