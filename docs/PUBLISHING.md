@@ -42,6 +42,34 @@ node scripts/publish-release.mjs \
 
 4. Faça commit e push do `catalog/catalog.json` para o repositório/GitHub Pages configurado na aba **Atualizações / Config** da Savano Store.
 
+## Publicando a linha desktop (Windows/Linux)
+
+O `--manifest` acima só descreve a linha Android. Para registrar (ou atualizar) um artefato desktop sem tocar nos campos Android do app, use um **manifesto desktop** e o modo `--desktop-manifest`:
+
+```json
+{
+  "packageId": "com.savanostore.app",
+  "platform": "windows",
+  "artifact": {
+    "url": "https://github.com/SAVANOo/savano-store/releases/download/v1.1.2/savano-store-desktop-v1.1.2-windows-x64-portable.zip",
+    "sha256": "<64 hex>",
+    "sizeBytes": 12345678,
+    "format": "zip",
+    "executable": "savano-store-desktop.exe",
+    "versionName": "1.1.2",
+    "releasedAt": "2026-12-11T21:09:05Z"
+  }
+}
+```
+
+```bash
+node scripts/publish-release.mjs --desktop-manifest dist/desktop-manifest.json --catalog catalog/catalog.json
+```
+
+Regras do artefato (`Rule 2.5`): `url` em HTTPS, `sha256` hex de 64 caracteres, `sizeBytes` > 0, `format` em `exe | msi | zip | appimage | tar.gz`, `executable` e `versionName` obrigatórios. O script valida tudo isso, preserva `apkUrl`/`versionCode`/`signerSha256` da linha Android e é idempotente (rodar de novo atualiza o mesmo artefato). Apps **desktop-only** funcionam do mesmo jeito: informe `name`, `tagline` e `iconUrl` no manifesto na primeira vez.
+
+> **Atenção ao `format`:** o instalador do Savano Store Desktop sabe baixar, verificar SHA-256, extrair `zip` e executar binário único (`exe`/`appimage`). Um **instalador NSIS/Msi não é suportado** hoje — se o app distribui `*-setup.exe`, publique também um **zip portátil** e registre esse zip no catálogo (`format: "zip"`, `executable` do binário interno).
+
 ## Atualizando a própria Savano Store
 
 Ao gerar uma nova versão da Savano Store com `scripts/build-store-release.ps1 -Publish`, o script já atualiza automaticamente o `catalog/catalog.json` **e** o link/versão da landing page (`index.html`) para quem for baixar pela primeira vez via GitHub Pages. Os cards do celular 3D em `index.html` também leem `./catalog/catalog.json` automaticamente; só ajuste `index.html` manualmente se mudar abas ou layout estrutural do app.

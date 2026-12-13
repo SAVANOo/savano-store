@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { mergeManifestIntoCatalog } from '../scripts/publish-release.mjs';
+import { mergeManifestIntoCatalog, mergePlatformArtifactIntoCatalog } from '../scripts/publish-release.mjs';
 import { signCatalogContent, verifyCatalogContent } from '../scripts/sign-catalog.mjs';
 import { filterDesktopCatalogApps } from '../apps/desktop/src/catalog.ts';
 import {
@@ -471,4 +471,113 @@ test('serviço de check em background usa HTTPS, TaskManager e notificação loc
   assert.match(service, /getSavedCatalogUrl/);
   assert.match(service, /BackgroundTask\.registerTaskAsync/);
   assert.doesNotMatch(service, /http:\/\//);
+});
+
+test('mergePlatformArtifactIntoCatalog registra a linha desktop sem perder a linha Android (Rule 2.5)', () => {
+  const catalog = createFixtureCatalog();
+  const androidBefore = catalog.apps.find((a) => a.packageId === 'app.vocabulando');
+
+  const updated = mergePlatformArtifactIntoCatalog(catalog, {
+    packageId: 'app.vocabulando',
+    platform: 'windows',
+    artifact: {
+      url: 'https://github.com/SAVANOo/vocabulando/releases/download/desktop-v1.0.0/vocabulando-win-x64.zip',
+      sha256: 'B'.repeat(64),
+      sizeBytes: 42_000_000,
+      format: 'zip',
+      executable: 'Vocabulando.exe',
+      versionName: '1.0.0',
+      releasedAt: '2026-12-11T21:00:00Z',
+    },
+  });
+
+  const entry = updated.apps.find((a) => a.packageId === 'app.vocabulando');
+  // Linha Android intacta.
+  assert.equal(entry.versionName, androidBefore.versionName);
+  assert.equal(entry.apkUrl, androidBefore.apkUrl);
+  assert.equal(entry.versionCode, androidBefore.versionCode);
+  // Linha desktop criada e normalizada (sha256 minúsculo, campos da Rule 2.5).
+  assert.deepEqual(Object.keys(entry.platforms.windows).sort(), [
+    'executable',
+    'format',
+    'releasedAt',
+    'sha256',
+    'sizeBytes',
+    'url',
+    'versionName',
+  ]);
+  assert.equal(entry.platforms.windows.sha256, 'b'.repeat(64));
+  assert.equal(entry.platforms.windows.executable, 'Vocabulando.exe');
+
+  // Reexecução é idempotente e adiciona a segunda plataforma sem apagar a primeira.
+  const again = mergePlatformArtifactIntoCatalog(updated, {
+    packageId: 'app.vocabulando',
+    platform: 'linux',
+    artifact: {
+      url: 'https://github.com/SAVANOo/vocabulando/releases/download/desktop-v1.0.0/vocabulando-x64.AppImage',
+      sha256: 'c'.repeat(64),
+      sizeBytes: 40_000_000,
+      format: 'appimage',
+      executable: 'vocabulando.AppImage',
+      versionName: '1.0.0',
+    },
+  });
+  const entryAgain = again.apps.find((a) => a.packageId === 'app.vocabulando');
+  assert.ok(entryAgain.platforms.windows);
+  assert.equal(entryAgain.platforms.linux.format, 'appimage');
+});
+
+test('mergePlatformArtifactIntoCatalog cria app desktop-only e valida o artefato', () => {
+  const catalog = createFixtureCatalog();
+  const desktopOnly = mergePlatformArtifactIntoCatalog(catalog, {
+    packageId: 'com.savano.drivermanager',
+    platform: 'windows',
+    name: 'Driver Manager',
+    tagline: 'Gerencie drivers',
+    iconUrl: 'https://raw.githubusercontent.com/SAVANOo/driver-manager/main/app.ico',
+    changelog: ['Primeira versão'],
+    artifact: {
+      url: 'https://github.com/SAVANOo/driver-manager/releases/download/v1.0.0/driver-manager-win-x64.zip',
+      sha256: 'd'.repeat(64),
+      sizeBytes: 64_579_157,
+      format: 'zip',
+      executable: 'DriverManager.exe',
+      versionName: '1.0.0',
+    },
+  });
+
+  const created = desktopOnly.apps.find((a) => a.packageId === 'com.savano.drivermanager');
+  assert.equal(created.apkUrl, undefined);
+  assert.equal(created.versionName, '1.0.0');
+  assert.equal(created.platforms.windows.executable, 'DriverManager.exe');
+
+  const badArtifact = (patch) => () =>
+    mergePlatformArtifactIntoCatalog(createFixtureCatalog(), {
+      packageId: 'app.vocabulando',
+      platform: 'windows',
+      artifact: {
+        url: 'https://github.com/SAVANOo/vocabulando/releases/download/v1/app.zip',
+        sha256: 'e'.repeat(64),
+        sizeBytes: 10,
+        format: 'zip',
+        executable: 'App.exe',
+        versionName: '1.0.0',
+        ...patch,
+      },
+    });
+
+  assert.throws(badArtifact({ url: 'http://insecure/app.zip' }), /HTTPS/);
+  assert.throws(badArtifact({ sha256: 'not-hex' }), /sha256/);
+  assert.throws(badArtifact({ sizeBytes: 0 }), /sizeBytes/);
+  assert.throws(badArtifact({ format: 'dmg' }), /format/);
+  assert.throws(badArtifact({ executable: '' }), /executable/);
+  assert.throws(
+    () =>
+      mergePlatformArtifactIntoCatalog(createFixtureCatalog(), {
+        packageId: 'app.vocabulando',
+        platform: 'macos',
+        artifact: {},
+      }),
+    /platform/
+  );
 });
