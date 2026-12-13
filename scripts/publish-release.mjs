@@ -132,6 +132,11 @@ export function mergeManifestIntoCatalog(catalog, manifest, options = {}) {
       ? { minSdkVersion: manifest.minSdkVersion || manifest.minSdk || existing.minSdkVersion }
       : {}),
     changelog: manifest.changelog,
+    // A linha desktop (Rule 2.5) vive no mesmo app e não pode ser perdida quando
+    // o manifesto Android republica a entrada.
+    ...(existing.platforms && Object.keys(existing.platforms).length > 0
+      ? { platforms: structuredClone(existing.platforms) }
+      : {}),
   };
 
   validateEntry(entry);
