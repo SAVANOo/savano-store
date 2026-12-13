@@ -55,6 +55,24 @@ if (-not $VersionName -or -not $VersionCode) {
 
 Write-Host "Release Savano Store v$VersionName (versionCode=$VersionCode)" -ForegroundColor Cyan
 
+# Rule 1.3: o CMake 3.22.1 empacotado no AGP traz um Ninja sem suporte a caminhos
+# longos (>260 chars) e o codegen C++ do React Native estoura esse limite.
+$cmakeVersion = '3.31.6'
+$cmakeRoot = Join-Path (Get-SdkRoot) "cmake\$cmakeVersion"
+if (-not (Test-Path (Join-Path $cmakeRoot 'bin\cmake.exe'))) {
+  Write-Host "2. Instalando CMake $cmakeVersion (Ninja com long paths) no Android SDK..." -ForegroundColor Cyan
+  $zip = Join-Path $env:TEMP "cmake-$cmakeVersion-windows.zip"
+  $staging = Join-Path $env:TEMP "cmake-$cmakeVersion-staging"
+  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+  Invoke-WebRequest -Uri "https://dl.google.com/android/repository/cmake-$cmakeVersion-windows.zip" -OutFile $zip -UseBasicParsing
+  if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
+  Expand-Archive -Path $zip -DestinationPath $staging -Force
+  New-Item -ItemType Directory -Path (Split-Path $cmakeRoot -Parent) -Force | Out-Null
+  Move-Item $staging $cmakeRoot -Force
+  Remove-Item $zip -Force
+  if (-not (Test-Path (Join-Path $cmakeRoot 'bin\cmake.exe'))) { throw "Falha ao instalar CMake $cmakeVersion" }
+}
+
 Write-Host "1. Validando testes, TypeScript e ESLint..." -ForegroundColor Cyan
 npm.cmd test
 if ($LASTEXITCODE -ne 0) { throw "Falha nos testes unitarios" }
@@ -67,7 +85,7 @@ if (-not (Test-Path (Join-Path $projectRoot 'android'))) {
   throw "Pasta android/ ausente. Rode 'npx expo prebuild --platform android --no-install' antes do release."
 }
 
-Write-Host "2. Gerando build nativo Android (assembleRelease)..." -ForegroundColor Cyan
+Write-Host "3. Gerando build nativo Android (assembleRelease)..." -ForegroundColor Cyan
 Push-Location (Join-Path $projectRoot 'android')
 $env:JAVA_TOOL_OPTIONS = '-Dfile.encoding=UTF-8'
 .\gradlew.bat assembleRelease --no-daemon
@@ -86,7 +104,7 @@ $apkName = "savano-store-v$VersionName-universal.apk"
 $apkDest = Join-Path $releaseDir $apkName
 Copy-Item $apkSource $apkDest -Force
 
-Write-Host "3. Verificando assinatura (APK Signature Scheme v2/v3)..." -ForegroundColor Cyan
+Write-Host "4. Verificando assinatura (APK Signature Scheme v2/v3)..." -ForegroundColor Cyan
 $apksigner = Get-BuildTool 'apksigner.bat'
 $signerOutput = & $apksigner verify --verbose --print-certs $apkDest 2>&1
 if ($LASTEXITCODE -ne 0) {
@@ -145,9 +163,9 @@ Write-Host "✅ APK: $apkDest" -ForegroundColor Green
 Write-Host "   sizeBytes=$sizeBytes sha256=$sha256 signerSha256=$signerSha256 sdk=$minSdk..$targetSdk" -ForegroundColor Green
 
 if ($SkipSmokeTest) {
-  Write-Host "4. Smoke test ignorado (-SkipSmokeTest)." -ForegroundColor Yellow
+  Write-Host "5. Smoke test ignorado (-SkipSmokeTest)." -ForegroundColor Yellow
 } else {
-  Write-Host "4. Smoke test do APK release (Rule 1.7)..." -ForegroundColor Cyan
+  Write-Host "5. Smoke test do APK release (Rule 1.7)..." -ForegroundColor Cyan
   $sdkRoot = Get-SdkRoot
   $adb = Join-Path $sdkRoot 'platform-tools\adb.exe'
   $emu = Join-Path $sdkRoot 'emulator\emulator.exe'
@@ -202,7 +220,7 @@ if ($SkipSmokeTest) {
 }
 
 if ($Publish) {
-  Write-Host "5. Publicando release $tag no GitHub..." -ForegroundColor Cyan
+  Write-Host "6. Publicando release $tag no GitHub..." -ForegroundColor Cyan
   $gh = 'C:\Program Files\GitHub CLI\gh.exe'
   if (-not (Test-Path $gh)) { $gh = 'gh' }
   & $gh release create $tag $apkDest $manifestPath --repo SAVANOo/savano-store --title "Savano Store $tag" --notes "Release $tag`n`n$($manifest.changelog -join "`n")" --clobber
@@ -211,7 +229,7 @@ if ($Publish) {
     if ($LASTEXITCODE -ne 0) { throw "Falha ao publicar assets na release $tag" }
   }
 
-  Write-Host "6. Atualizando catalog/catalog.json..." -ForegroundColor Cyan
+  Write-Host "7. Atualizando catalog/catalog.json..." -ForegroundColor Cyan
   node scripts/publish-release.mjs --manifest $manifestPath --release-base-url "https://github.com/SAVANOo/savano-store/releases/download/$tag" --apk $apkDest --signer-sha256 $signerSha256 --catalog catalog/catalog.json
   if ($LASTEXITCODE -ne 0) { throw "Falha ao atualizar o catálogo" }
 
