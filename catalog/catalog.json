@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "storeName": "Savano Store",
-  "updatedAt": "2026-12-13T12:58:00.269Z",
+  "updatedAt": "2026-12-13T13:52:37.806Z",
   "apps": [
     {
       "packageId": "app.vocabulando",
@@ -115,7 +115,18 @@
         "Verificação periódica em background (a cada 12h) com notificação local de atualizações disponíveis",
         "Auto-atualização: a própria Savano Store agora aparece no catálogo com pinning de certificado",
         "Dependências alinhadas ao Expo SDK 58.1.3 / React Native 0.88.2 e expo-doctor 20/20"
-      ]
+      ],
+      "platforms": {
+        "windows": {
+          "url": "https://github.com/SAVANOo/savano-store/releases/download/v1.1.3/savano-store-desktop-v1.1.3-windows-x64-portable.zip",
+          "sha256": "6155ecf4f5e59eb5240084896d0d20667ffd15ec5ab00a6260d2cd9b5320905f",
+          "sizeBytes": 4135573,
+          "format": "zip",
+          "executable": "savano-store-desktop.exe",
+          "versionName": "1.1.3",
+          "releasedAt": "2026-12-13T13:52:31Z"
+        }
+      }
     }
   ]
 }

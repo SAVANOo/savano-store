@@ -5,18 +5,20 @@
 )
 
 # ============================================================================
-# Savano Store Desktop — Build & Release (Rule 1.x / Rule 2.1 / Rule 2.2 / 2.5)
+# Savano Store Desktop — Build & Release (Rule 1.x / Rule 2.1 / 2.2 / 2.3 / 2.5)
 #
-# 1. Testes + typecheck do repo
-# 2. Vite build + Tauri build (NSIS para a landing page)
-# 3. Pacote PORTÁTIL (zip) consumível pelo instalador do Store Desktop
-# 4. desktop-manifest.json (UTF-8 sem BOM) com sha256/sizeBytes reais
-# 5. gh release create/upload --clobber (Rule 2.2)
-# 6. publish-release.mjs --desktop-manifest → catalog.json (Rule 2.3 / 2.5)
+# 1. Testes + typecheck do repositório
+# 2. Vite build + Tauri build (bundle NSIS = setup.exe da landing page)
+# 3. Pacote PORTÁTIL (zip) — formato que o instalador da Store Desktop consome
+# 4. desktop-manifest.json (UTF-8 sem BOM) com sha256/sizeBytes reais do zip
+# 5. gh release create/upload --clobber (zip + setup + manifesto)
+# 6. index.html aponta para o setup novo (Rule 2.4)
+# 7. publish-release.mjs --desktop-manifest → catalog.json (Rule 2.3 / 2.5)
 #
-# Por que o zip: o motor de instalação da Store Desktop (`install_or_update_app`)
-# extrai zip ou copia um binário único — ele NÃO executa instalador NSIS. O
-# `setup.exe` continua sendo o caminho de primeira instalação na landing page.
+# Por que os dois artefatos: o motor de instalação da Store Desktop
+# (`install_or_update_app`) extrai zip ou copia um binário único — ele NÃO
+# executa instalador NSIS. O setup.exe continua sendo o caminho de primeira
+# instalação via landing page.
 # ============================================================================
 
 $ErrorActionPreference = 'Stop'
@@ -37,8 +39,10 @@ if (-not $VersionName) { throw 'VersionName ausente em apps/desktop/src-tauri/ta
 $tag = "v$VersionName"
 $releaseBaseUrl = "https://github.com/$repo/releases/download/$tag"
 $zipName = "savano-store-desktop-$tag-windows-x64-portable.zip"
+$setupName = "savano-store-desktop-$tag-windows-x64-setup.exe"
 $distDir = Join-Path $projectRoot 'dist\desktop'
 $zipPath = Join-Path $distDir $zipName
+$setupPath = Join-Path $distDir $setupName
 $manifestPath = Join-Path $distDir 'desktop-manifest.json'
 $releaseDir = Join-Path $tauriDir 'target\release'
 
@@ -51,12 +55,12 @@ if (-not $SkipBuild) {
   & npm run typecheck
   if ($LASTEXITCODE -ne 0) { throw 'Typecheck falhou' }
 
-  Write-Host '2. Build do frontend + binário Tauri (release)...' -ForegroundColor Cyan
+  Write-Host '2. Build do frontend + binário Tauri (release, bundle NSIS)...' -ForegroundColor Cyan
   Push-Location $desktopDir
   try {
     & npm run build
     if ($LASTEXITCODE -ne 0) { throw 'Build do Vite falhou' }
-    & npx tauri build --no-bundle
+    & npx tauri build --bundles nsis
     if ($LASTEXITCODE -ne 0) { throw 'Build do Tauri falhou' }
   } finally {
     Pop-Location
@@ -73,17 +77,36 @@ if (Test-Path $stageDir) { Remove-Item $stageDir -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
 
 Copy-Item $exePath (Join-Path $stageDir $exeName) -Force
-# Recursos/ícones que o instalador da Store possa precisar copiar junto.
 $iconDir = Join-Path $tauriDir 'icons'
 if (Test-Path $iconDir) {
   Copy-Item $iconDir (Join-Path $stageDir 'icons') -Recurse -Force
 }
-Copy-Item (Join-Path $projectRoot 'LICENSE') (Join-Path $stageDir 'LICENSE') -Force -ErrorAction SilentlyContinue
+$licensePath = Join-Path $projectRoot 'LICENSE'
+if (Test-Path $licensePath) { Copy-Item $licensePath (Join-Path $stageDir 'LICENSE') -Force }
 
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 Compress-Archive -Path (Join-Path $stageDir '*') -DestinationPath $zipPath -CompressionLevel Optimal -Force
 Remove-Item $stageDir -Recurse -Force
-Write-Host "   ✅ $zipPath" -ForegroundColor Green
+Write-Host "   OK: $zipName" -ForegroundColor Green
+
+# Setup NSIS do Tauri renomeado para o padrão de artefato do ecossistema.
+$nsisDir = Join-Path $releaseDir 'bundle\nsis'
+$builtSetup = $null
+if (Test-Path $nsisDir) {
+  # Casa a versão exata: pegar o setup mais recente por data publicaria um
+  # artefato de outra versão renomeado (ex.: setup 1.1.2 como 1.1.3).
+  $builtSetup = Get-ChildItem $nsisDir -Filter ('*_' + $VersionName + '_x64-setup.exe') |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
+}
+if ($builtSetup) {
+  Copy-Item $builtSetup.FullName $setupPath -Force
+  Write-Host "   OK: $setupName" -ForegroundColor Green
+} elseif (Test-Path $setupPath) {
+  Write-Host "   Reutilizando setup existente: $setupName" -ForegroundColor Yellow
+} else {
+  Write-Host '   Setup NSIS ausente (build com -SkipBuild?): apenas o zip será publicado.' -ForegroundColor Yellow
+}
 
 Write-Host '4. Gerando desktop-manifest.json com SHA-256 do pacote...' -ForegroundColor Cyan
 $bytes = [System.IO.File]::ReadAllBytes($zipPath)
@@ -104,30 +127,55 @@ $manifest = [ordered]@{
   }
 }
 [System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 5), $utf8NoBom)
-Write-Host "   ✅ sha256=$sha256 size=$sizeBytes" -ForegroundColor Green
+Write-Host "   OK: sha256=$sha256 size=$sizeBytes" -ForegroundColor Green
 
-if ($Publish) {
-  Write-Host "5. Publicando $tag no GitHub (zip + manifesto)..." -ForegroundColor Cyan
-  $gh = 'C:\Program Files\GitHub CLI\gh.exe'
-  if (-not (Test-Path $gh)) { $gh = 'gh' }
-
-  & $gh release view $tag --repo $repo *> $null
-  $releaseExists = ($LASTEXITCODE -eq 0)
-  if ($releaseExists) {
-    & $gh release upload $tag $zipPath $manifestPath --repo $repo --clobber
-  } else {
-    & $gh release create $tag $zipPath $manifestPath --repo $repo `
-      --title "Savano Store Desktop $tag" `
-      --notes "Savano Store Desktop $tag — pacote portátil Windows x64 (zip) para instalação pela Savano Store Desktop. SHA-256: $sha256"
-  }
-  if ($LASTEXITCODE -ne 0) { throw "Falha ao publicar assets na release $tag" }
-
-  Write-Host '6. Registrando a linha desktop no catalog/catalog.json...' -ForegroundColor Cyan
-  node scripts/publish-release.mjs --desktop-manifest $manifestPath --catalog catalog/catalog.json
-  if ($LASTEXITCODE -ne 0) { throw 'Falha ao atualizar o catálogo' }
-
-  Write-Host '✅ Release publicada e catálogo atualizado.' -ForegroundColor Green
-  Write-Host "   Próximo passo: atualizar o link do setup.exe/versão em index.html se o bump for de produto." -ForegroundColor Yellow
-} else {
+if (-not $Publish) {
   Write-Host 'Publicação ignorada. Rode com -Publish para subir a release e o catálogo.' -ForegroundColor Yellow
+  exit 0
 }
+
+Write-Host "5. Publicando $tag no GitHub (zip + setup + manifesto)..." -ForegroundColor Cyan
+$gh = 'C:\Program Files\GitHub CLI\gh.exe'
+if (-not (Test-Path $gh)) { $gh = 'gh' }
+
+# probe: gh sai com erro quando a release ainda não existe
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = 'SilentlyContinue'
+& $gh release view $tag --repo $repo *> $null
+$releaseExists = ($LASTEXITCODE -eq 0)
+$ErrorActionPreference = $prevEap
+
+$assets = @($zipPath, $manifestPath)
+if (Test-Path $setupPath) { $assets += $setupPath }
+
+if ($releaseExists) {
+  & $gh release upload $tag @assets --repo $repo --clobber
+} else {
+  & $gh release create $tag @assets --repo $repo `
+    --title "Savano Store Desktop $tag" `
+    --notes "Savano Store Desktop $tag — zip portátil Windows x64 para a Savano Store Desktop e setup.exe para a primeira instalação. SHA-256 do zip: $sha256"
+}
+if ($LASTEXITCODE -ne 0) { throw "Falha ao publicar assets na release $tag" }
+Write-Host '   OK: assets publicados' -ForegroundColor Green
+
+Write-Host '6. Atualizando index.html (setup + versão da linha desktop)...' -ForegroundColor Cyan
+$indexPath = Join-Path $projectRoot 'index.html'
+if ((Test-Path $indexPath) -and (Test-Path $setupPath)) {
+  $html = [System.IO.File]::ReadAllText($indexPath)
+  $setupUrl = "$releaseBaseUrl/$setupName"
+  $html = $html -replace 'https://github\.com/SAVANOo/savano-store/releases/download/v[0-9.]+/savano-store-desktop-v[0-9.]+-windows-x64-setup\.exe', $setupUrl
+  $html = $html -replace 'Baixar v[0-9.]+ para Windows', "Baixar $tag para Windows"
+  $html = $html -replace 'Windows v[0-9.]+ \(\.exe\)', "Windows $tag (.exe)"
+  $html = $html -replace '(<span class="nav-dot" aria-hidden="true"></span>\s*)v[0-9]+\.[0-9]+\.[0-9]+', "`${1}$tag"
+  [System.IO.File]::WriteAllText($indexPath, $html, $utf8NoBom)
+  Write-Host '   OK: index.html atualizado' -ForegroundColor Green
+} else {
+  Write-Host '   index.html não atualizado (setup ausente ou página não encontrada).' -ForegroundColor Yellow
+}
+
+Write-Host '7. Registrando a linha desktop no catalog/catalog.json...' -ForegroundColor Cyan
+& node scripts/publish-release.mjs --desktop-manifest $manifestPath --catalog catalog/catalog.json
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao atualizar o catálogo' }
+
+Write-Host '✅ Release publicada e catálogo atualizado.' -ForegroundColor Green
+Write-Host '   Próximo passo: revisar o diff de index.html/catalog.json e commitar.' -ForegroundColor Yellow
