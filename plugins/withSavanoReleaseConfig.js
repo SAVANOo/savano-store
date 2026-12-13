@@ -4,6 +4,7 @@ const {
   withAppBuildGradle,
   withDangerousMod,
   withGradleProperties,
+  withProjectBuildGradle,
 } = require('@expo/config-plugins');
 
 const SIGNING_LOAD_SNIPPET = `
@@ -30,6 +31,20 @@ const PROGUARD_RULES = `
 -keep class com.savanostore.installer.** { *; }
 -keepclassmembers class com.savanostore.installer.** { *; }
 -keepattributes Signature,InnerClasses,EnclosingMethod
+`;
+
+// Rule 1.3: em Windows com caminho acentuado o CMake/Ninja (expo-modules-core)
+// precisa de um staging fora do projeto, senão o build falha.
+const CMAKE_STAGING_SNIPPET = `
+
+subprojects { sub ->
+  sub.plugins.withId("com.android.library") {
+    def savanoAndroidExt = sub.extensions.findByName("android")
+    if (savanoAndroidExt != null && savanoAndroidExt.hasProperty("externalNativeBuild")) {
+      savanoAndroidExt.externalNativeBuild.cmake.buildStagingDirectory = new File("C:/Temp/vcxx-\${sub.name}")
+    }
+  }
+}
 `;
 
 function withSavanoReleaseConfig(config) {
@@ -77,6 +92,13 @@ function withSavanoReleaseConfig(config) {
     );
 
     mod.modResults.contents = contents;
+    return mod;
+  });
+
+  config = withProjectBuildGradle(config, (mod) => {
+    if (!mod.modResults.contents.includes('buildStagingDirectory')) {
+      mod.modResults.contents = `${mod.modResults.contents}${CMAKE_STAGING_SNIPPET}`;
+    }
     return mod;
   });
 
