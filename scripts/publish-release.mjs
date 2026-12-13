@@ -15,6 +15,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
+const PLATFORM_KEYS = ['windows', 'linux'];
+const PLATFORM_FORMATS = ['exe', 'msi', 'zip', 'appimage', 'tar.gz'];
+
 const REQUIRED_FIELDS = [
   'packageId',
   'name',
@@ -153,13 +156,148 @@ export function mergeManifestIntoCatalog(catalog, manifest, options = {}) {
   };
 }
 
+export function validatePlatformArtifact(artifact) {
+  if (!artifact || typeof artifact !== 'object') {
+    throw new Error('Artefato de plataforma ausente');
+  }
+  if (!/^https:\/\//i.test(String(artifact.url ?? ''))) {
+    throw new Error(`url do artefato deve usar HTTPS: ${artifact.url}`);
+  }
+  if (!/^[a-fA-F0-9]{64}$/.test(String(artifact.sha256 ?? ''))) {
+    throw new Error(`sha256 do artefato inválido (esperado 64 caracteres hex): ${artifact.sha256}`);
+  }
+  if (!Number.isInteger(artifact.sizeBytes) || artifact.sizeBytes < 1) {
+    throw new Error(`sizeBytes do artefato inválido: ${artifact.sizeBytes}`);
+  }
+  if (!PLATFORM_FORMATS.includes(artifact.format)) {
+    throw new Error(
+      `format do artefato inválido: ${artifact.format} (use ${PLATFORM_FORMATS.join(', ')})`
+    );
+  }
+  if (typeof artifact.executable !== 'string' || artifact.executable.length === 0) {
+    throw new Error('executable do artefato é obrigatório');
+  }
+  if (typeof artifact.versionName !== 'string' || artifact.versionName.length === 0) {
+    throw new Error('versionName do artefato é obrigatório');
+  }
+
+  return {
+    url: artifact.url,
+    sha256: String(artifact.sha256).toLowerCase(),
+    sizeBytes: artifact.sizeBytes,
+    format: artifact.format,
+    executable: artifact.executable,
+    versionName: artifact.versionName,
+    ...(artifact.releasedAt ? { releasedAt: artifact.releasedAt } : {}),
+    ...(Array.isArray(artifact.launchArgs) && artifact.launchArgs.length > 0
+      ? { launchArgs: artifact.launchArgs.map(String) }
+      : {}),
+  };
+}
+
+/**
+ * Registra ou atualiza apenas a linha desktop de um app do catálogo (Rule 2.5),
+ * preservando os campos da linha Android quando ela existe. Aceita apps
+ * desktop-only (sem `apkUrl`) desde que `name`, `tagline` e `iconUrl` venham no
+ * manifesto para o primeiro registro.
+ */
+export function mergePlatformArtifactIntoCatalog(catalog, manifest) {
+  const platform = String(manifest.platform ?? '').toLowerCase();
+  if (!PLATFORM_KEYS.includes(platform)) {
+    throw new Error(`platform inválido: ${manifest.platform} (use ${PLATFORM_KEYS.join(' ou ')})`);
+  }
+  if (!manifest.packageId) {
+    throw new Error('packageId é obrigatório no manifesto desktop');
+  }
+
+  const artifact = validatePlatformArtifact(manifest.artifact);
+  const existingIdx = catalog.apps.findIndex((a) => a.packageId === manifest.packageId);
+  const existing = existingIdx >= 0 ? catalog.apps[existingIdx] : null;
+
+  const base =
+    existing ??
+    {
+      packageId: manifest.packageId,
+      name: manifest.name,
+      tagline: manifest.tagline,
+      ...(manifest.description ? { description: manifest.description } : {}),
+      ...(manifest.category ? { category: manifest.category } : {}),
+      iconUrl: manifest.iconUrl,
+      versionName: artifact.versionName,
+      releasedAt: artifact.releasedAt ?? new Date().toISOString(),
+      changelog: Array.isArray(manifest.changelog) ? manifest.changelog : [],
+    };
+
+  if (!base.name || !base.tagline || !base.iconUrl) {
+    throw new Error(
+      `App ${manifest.packageId} não existe no catálogo: informe name, tagline e iconUrl no manifesto desktop`
+    );
+  }
+  if (!/^https:\/\//i.test(base.iconUrl)) {
+    throw new Error(`iconUrl deve usar HTTPS: ${base.iconUrl}`);
+  }
+
+  const nextEntry = {
+    ...base,
+    platforms: { ...(base.platforms ?? {}), [platform]: artifact },
+  };
+
+  // `versionName` do topo representa a linha Android quando ela existe; em apps
+  // desktop-only ele acompanha a versão do artefato registrado.
+  if (!nextEntry.apkUrl) {
+    nextEntry.versionName = artifact.versionName;
+    if (artifact.releasedAt) nextEntry.releasedAt = artifact.releasedAt;
+  }
+
+  const nextApps = [...catalog.apps];
+  if (existingIdx >= 0) {
+    nextApps[existingIdx] = nextEntry;
+  } else {
+    nextApps.push(nextEntry);
+  }
+
+  return {
+    ...catalog,
+    updatedAt: new Date().toISOString(),
+    apps: nextApps,
+  };
+}
+
+const CATALOG_DEFAULT = 'catalog/catalog.json';
+
+const USAGE = [
+  'Uso:',
+  '  node scripts/publish-release.mjs --manifest <release-manifest.json> [--release-base-url <url>] [--apk-url <url>] [--catalog catalog/catalog.json] [--apk <arquivo.apk>]',
+  '  node scripts/publish-release.mjs --desktop-manifest <desktop-manifest.json> [--catalog catalog/catalog.json]',
+].join('\n');
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
-  if (!args.manifest || args.help) {
+  if (args.help) {
+    console.log(USAGE);
+    process.exit(0);
+  }
+  if (!args.manifest && !args['desktop-manifest']) {
+    console.log(USAGE);
+    process.exit(1);
+  }
+
+  if (args['desktop-manifest']) {
+    const desktopPath = path.resolve(args['desktop-manifest']);
+    const catalogPath = path.resolve(args.catalog || 'catalog/catalog.json');
+    const desktopManifest = JSON.parse(stripBom(fs.readFileSync(desktopPath, 'utf8')));
+    const catalog = fs.existsSync(catalogPath)
+      ? JSON.parse(stripBom(fs.readFileSync(catalogPath, 'utf8')))
+      : { schemaVersion: 1, storeName: 'Savano Store', updatedAt: new Date().toISOString(), apps: [] };
+    if (!Array.isArray(catalog.apps)) catalog.apps = [];
+
+    const updated = mergePlatformArtifactIntoCatalog(catalog, desktopManifest);
+    fs.mkdirSync(path.dirname(catalogPath), { recursive: true });
+    fs.writeFileSync(catalogPath, `${JSON.stringify(updated, null, 2)}\n`, 'utf8');
     console.log(
-      'Uso: node scripts/publish-release.mjs --manifest <release-manifest.json> [--release-base-url <url>] [--apk-url <url>] [--catalog catalog/catalog.json] [--apk <arquivo.apk>]'
+      `✅ Registrado artefato ${desktopManifest.platform} de ${desktopManifest.packageId} v${desktopManifest.artifact?.versionName} em ${catalogPath}`
     );
-    process.exit(args.help ? 0 : 1);
+    return;
   }
 
   const manifestPath = path.resolve(args.manifest);

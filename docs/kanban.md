@@ -6,7 +6,9 @@ Roteiro operacional do projeto. Cada entrega é quebrada em cartões pequenos, o
 
 ## Em andamento / Próximo Ciclo
 
-Nenhum cartão pendente. Backlog zerado em 2026-12-12 (Ciclos 4 e 7 concluídos).
+| ID | Prioridade | Cartão | Resultado esperado / Critério de verificação |
+| :--- | :--- | :--- | :--- |
+| `S8-01` | P1 | **Registrar a linha Desktop (`v1.1.2`) no `catalog.json` com artefato instalável** | `platforms.windows` aponta para um asset que o instalador do Store Desktop consegue consumir (`zip` portátil ou binário único) com `sha256`/`sizeBytes` reais; o IDP passa a mostrar `Store: v1.1.2 (OK)` para a release desktop e `v1.0.2 (OK)` para a Android. **Bloqueio atual:** a release `v1.1.2` publica apenas um instalador NSIS (`*-setup.exe`), que o motor de instalação (Rust) não executa — ele só extrai `zip` ou copia um binário único. Falta: publicar o zip portátil (ou implementar instalação silenciosa de instalador) e registrar via `--desktop-manifest` |
 
 ---
 
@@ -20,6 +22,7 @@ Nenhum cartão pendente. Backlog zerado em 2026-12-12 (Ciclos 4 e 7 concluídos)
 | `S7-02` | P0 | **Backend Rust Tauri v2 (`apps/desktop/src-tauri`)** | Download HTTPS com progresso, verificação `SHA-256`, extração segura anti-traversal, `launch_app` e `cargo test` verde (5 testes) |
 | `S7-03` | P0 | **UI Desktop *Studio Ink* (`apps/desktop/src`)** | Explorar/Biblioteca, Instalar/Atualizar/Abrir/Desinstalar, inspetor SHA-256, motor sazonal multi-datas e tokens WCAG AA |
 | `S7-04` | P0 | **Landing Multiplataforma (`index.html` + `site.js`) & Release Desktop** | Detecção de SO (Windows/Android/Linux), download direto do executável Windows e badges de plataforma; releases `v1.1.0` → `v1.1.2` publicados |
+| `S7-05` | P1 | **`publish-release.mjs --desktop-manifest`: registro da linha desktop sem quebrar a Android** | `mergePlatformArtifactIntoCatalog` valida `url` HTTPS, `sha256` hex, `sizeBytes`, `format`, `executable` e `versionName`, preserva `apkUrl`/`versionCode`/`signerSha256` e é idempotente; apps desktop-only são criados com `name`/`tagline`/`iconUrl`; `npm test` cobre sucesso, segunda plataforma e rejeições |
 
 ### Ciclo 6 — Frontend Craft & Anti-AI-Slop (*Studio Ink / Savano Vault*)
 
