@@ -6,13 +6,17 @@ Roteiro operacional do projeto. Cada entrega é quebrada em cartões pequenos, o
 
 ## Em andamento / Próximo Ciclo
 
-| ID | Prioridade | Cartão | Resultado esperado / Critério de verificação |
-| :--- | :--- | :--- | :--- |
-| `S8-01` | P1 | **Registrar a linha Desktop (`v1.1.2`) no `catalog.json` com artefato instalável** | `platforms.windows` aponta para um asset que o instalador do Store Desktop consegue consumir (`zip` portátil ou binário único) com `sha256`/`sizeBytes` reais; o IDP passa a mostrar `Store: v1.1.2 (OK)` para a release desktop e `v1.0.2 (OK)` para a Android. **Bloqueio atual:** a release `v1.1.2` publica apenas um instalador NSIS (`*-setup.exe`), que o motor de instalação (Rust) não executa — ele só extrai `zip` ou copia um binário único. Falta: publicar o zip portátil (ou implementar instalação silenciosa de instalador) e registrar via `--desktop-manifest` |
+Nenhum cartão em aberto. Todo o backlog exploratório foi executado até o Ciclo 8 — o próximo ciclo começa por uma nova entrada em [backlog-exploratorio.md](backlog-exploratorio.md).
 
 ---
 
 ## Concluído
+
+### Ciclo 8 — Linha Desktop instalável no catálogo (`S8-01`)
+
+| ID | Prioridade | Cartão | Resultado esperado / Critério de verificação |
+| :--- | :--- | :--- | :--- |
+| `S8-01` | P1 | **Registrar a linha Desktop (`v1.1.3`) no `catalog.json` com artefato instalável** | `platforms.windows` de `com.savanostore.app` aponta para `savano-store-desktop-v1.1.3-windows-x64-portable.zip` (`format: "zip"`, `executable: "savano-store-desktop.exe"`, `sizeBytes: 4135573`, `sha256: 6155ecf4…905f`), asset real da release `v1.1.3` cujo digest publicado pelo GitHub casa com o catálogo; `--desktop-manifest` preservou `apkUrl`/`versionCode`/`signerSha256` da linha Android `1.0.3`; catálogo no ar em `https://savanoo.github.io/savano-store/catalog/catalog.json`; o IDP compara por linha de distribuição (APK + desktop) e exibe `Store: v1.0.3 (OK)` na release mais recente, aceitando também `1.1.3` como versão registrada do repo. O bloqueio anterior (release `v1.1.2` só com `*-setup.exe` NSIS) foi resolvido publicando o zip portátil |
 
 ### Ciclo 7 — Savano Store Desktop (Tauri v2) & Contrato Multiplataforma
 
