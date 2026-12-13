@@ -602,3 +602,41 @@ test('catálogo embutido no APK também passa pelo filtro Android (apps nativos-
   assert.match(service, /catalog: parseBundledCatalog\(\)/);
   assert.doesNotMatch(service, /catalog: bundledCatalog as StoreCatalog/);
 });
+
+test('mergeManifestIntoCatalog preserva a linha desktop ao republicar o APK', () => {
+  const catalog = createFixtureCatalog();
+  const withDesktop = mergePlatformArtifactIntoCatalog(catalog, {
+    packageId: 'app.vocabulando',
+    platform: 'windows',
+    artifact: {
+      url: 'https://github.com/SAVANOo/vocabulando/releases/download/desktop-v1.0.0/vocabulando-win-x64.zip',
+      sha256: 'f'.repeat(64),
+      sizeBytes: 42_000_000,
+      format: 'zip',
+      executable: 'Vocabulando.exe',
+      versionName: '1.0.0',
+    },
+  });
+
+  const afterAndroid = mergeManifestIntoCatalog(
+    withDesktop,
+    {
+      packageId: 'app.vocabulando',
+      name: 'Vocabulando',
+      versionName: '1.1.0',
+      versionCode: 2,
+      abi: 'arm64-v8a',
+      apkFileName: 'vocabulando-v1.1.0-arm64-v8a.apk',
+      sizeBytes: 28_000_000,
+      sha256: 'A'.repeat(64),
+      releasedAt: '2026-11-26T12:00:00Z',
+      changelog: ['Nova versão 1.1.0'],
+    },
+    { releaseBaseUrl: 'https://github.com/SAVANOo/vocabulando/releases/download/v1.1.0' },
+  );
+
+  const entry = afterAndroid.apps.find((a) => a.packageId === 'app.vocabulando');
+  assert.equal(entry.versionCode, 2);
+  assert.equal(entry.platforms.windows.executable, 'Vocabulando.exe');
+  assert.equal(entry.platforms.windows.sha256, 'f'.repeat(64));
+});
