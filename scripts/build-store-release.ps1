@@ -1,4 +1,4 @@
-param(
+﻿param(
   [switch]$Publish,
   [switch]$SkipSmokeTest,
   [string]$VersionName,
@@ -106,27 +106,46 @@ Copy-Item $apkSource $apkDest -Force
 
 Write-Host "4. Verificando assinatura (APK Signature Scheme v2/v3)..." -ForegroundColor Cyan
 $apksigner = Get-BuildTool 'apksigner.bat'
-$signerOutput = & $apksigner verify --verbose --print-certs $apkDest 2>&1
-if ($LASTEXITCODE -ne 0) {
-  $signerOutput | Out-String | Write-Host
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+$savedJavaToolOptions = $env:JAVA_TOOL_OPTIONS
+$env:JAVA_TOOL_OPTIONS = $null
+$signerRaw = & $apksigner verify --verbose --print-certs $apkDest 2>&1
+$apksignerExit = $LASTEXITCODE
+$env:JAVA_TOOL_OPTIONS = $savedJavaToolOptions
+$ErrorActionPreference = $prevEap
+$signerOutput = ($signerRaw | Out-String)
+if ($apksignerExit -ne 0) {
+  Write-Host $signerOutput
   throw "apksigner verify falhou: APK sem assinatura v2/v3 válida"
 }
-$v2Ok = ($signerOutput | Select-String -Pattern 'v2 scheme \(APK Signature Scheme v2\): true').Count -gt 0
-$v3Ok = ($signerOutput | Select-String -Pattern 'v3 scheme \(APK Signature Scheme v3\): true').Count -gt 0
+$v2Ok = $signerOutput -match 'v2 scheme \(APK Signature Scheme v2\): true'
+$v3Ok = $signerOutput -match 'v3 scheme \(APK Signature Scheme v3\): true'
 if (-not ($v2Ok -or $v3Ok)) { throw "APK não usa APK Signature Scheme v2/v3 (Rule 1.6)" }
 
-$signerLine = $signerOutput | Select-String -Pattern 'certificate SHA-256 digest:\s*([a-fA-F0-9]{64})' | Select-Object -First 1
-if (-not $signerLine) { throw "Não foi possível extrair signerSha256 do APK" }
-$signerSha256 = $signerLine.Matches[0].Groups[1].Value.ToLower()
+$signerMatch = [regex]::Match($signerOutput, 'certificate SHA-256 digest:\s*([a-fA-F0-9]{64})')
+if (-not $signerMatch.Success) { throw "Não foi possível extrair signerSha256 do APK" }
+$signerSha256 = $signerMatch.Groups[1].Value.ToLower()
 
 $sha256 = (Get-FileHash $apkDest -Algorithm SHA256).Hash.ToLower()
 $sizeBytes = (Get-Item $apkDest).Length
 
 $aapt = Get-BuildTool 'aapt.exe'
-$badging = & $aapt dump badging $apkDest
-$minSdk = [int](($badging | Select-String -Pattern "sdkVersion:'(\d+)'").Matches[0].Groups[1].Value)
-$targetSdkLine = $badging | Select-String -Pattern "targetSdkVersion:'(\d+)'" | Select-Object -First 1
-$targetSdk = if ($targetSdkLine) { [int]$targetSdkLine.Matches[0].Groups[1].Value } else { $minSdk }
+$ErrorActionPreference = 'Continue'
+$env:JAVA_TOOL_OPTIONS = $null
+# aapt quebra com caminho absoluto contendo acentos; usamos o caminho relativo ao projeto
+$badging = (& $aapt dump badging (Join-Path 'dist' $apkName) 2>&1 | Out-String)
+$ErrorActionPreference = $prevEap
+$env:JAVA_TOOL_OPTIONS = '-Dfile.encoding=UTF-8'
+$minSdkMatch = [regex]::Match($badging, "sdkVersion:'(\d+)'")
+if (-not $minSdkMatch.Success) {
+  Write-Host ("aapt=" + $aapt)
+  Write-Host ("badging[0..400]=" + $badging.Substring(0, [Math]::Min(400, $badging.Length)))
+  throw "Não foi possível ler minSdkVersion do APK"
+}
+$minSdk = [int]$minSdkMatch.Groups[1].Value
+$targetSdkMatch = [regex]::Match($badging, "targetSdkVersion:'(\d+)'")
+$targetSdk = if ($targetSdkMatch.Success) { [int]$targetSdkMatch.Groups[1].Value } else { $minSdk }
 
 $tag = "v$VersionName"
 $apkUrl = "https://github.com/SAVANOo/savano-store/releases/download/$tag/$apkName"
@@ -172,7 +191,19 @@ if ($SkipSmokeTest) {
   if (-not (Test-Path $adb)) { throw "adb não encontrado em $adb" }
 
   $startedEmulator = $false
-  $devices = (& $adb devices) | Select-String -Pattern '\sdevice$'
+  $prevEap = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  $devices = (& $adb devices 2>&1 | Out-String) | Select-String -Pattern '\sdevice$'
+  if (-not $devices) {
+    # O adb costuma ficar "offline/error: closed" logo após o boot do emulador;
+    # reiniciamos o servidor e esperamos reaparecer antes de criar outro AVD.
+    for ($i = 0; $i -lt 10; $i++) {
+      Start-Sleep -Seconds 3
+      & $adb kill-server 2>&1 | Out-Null
+      & $adb start-server 2>&1 | Out-Null
+      if ((& $adb devices 2>&1 | Out-String) -match '\sdevice$') { $devices = $true; break }
+    }
+  }
   if (-not $devices) {
     if (-not (Test-Path $emu)) { throw "Nenhum device em adb devices e emulator.exe ausente" }
     $avd = (& $emu -list-avds | Where-Object { $_.Trim() -ne '' } | Select-Object -First 1)
@@ -191,27 +222,64 @@ if ($SkipSmokeTest) {
   }
 
   try {
-    $launchable = ($badging | Select-String -Pattern "launchable-activity: name='([^']+)'" | Select-Object -First 1)
-    if (-not $launchable) { throw "Activity LAUNCHER não encontrada no APK" }
-    $activity = $launchable.Matches[0].Groups[1].Value
+    $packageMatch = [regex]::Match($badging, "package: name='([^']+)'")
+    if (-not $packageMatch.Success) { throw "packageId não encontrado no APK" }
+    $appPackage = $packageMatch.Groups[1].Value
 
-    & $adb install -r $apkDest
-    if ($LASTEXITCODE -ne 0) { throw "adb install falhou" }
+    $launchableMatch = [regex]::Match($badging, "launchable-activity: name='([^']+)'")
+    if (-not $launchableMatch.Success) { throw "Activity LAUNCHER não encontrada no APK" }
+    $activityClass = $launchableMatch.Groups[1].Value
+    # `am start -n` exige o formato package/.Activity (não a classe totalmente qualificada)
+    $activity = if ($activityClass.StartsWith("$appPackage.")) {
+      "$appPackage/" + $activityClass.Substring($appPackage.Length)
+    } else {
+      "$appPackage/$activityClass"
+    }
 
-    & $adb logcat -c
-    & $adb shell am start -W -n $activity
+    $adbState = ''
+    for ($attempt = 0; $attempt -lt 15; $attempt++) {
+      & $adb wait-for-device 2>&1 | Out-Null
+      $adbState = (& $adb get-state 2>&1 | Out-String).Trim()
+      if ($adbState -eq 'device') { break }
+      Start-Sleep -Seconds 3
+    }
+    if ($adbState -ne 'device') { throw "adb não estabilizou (estado: $adbState)" }
+
+    $installed = $false
+    for ($attempt = 0; $attempt -lt 3; $attempt++) {
+      & $adb install -r $apkDest | Out-Null
+      if ($LASTEXITCODE -eq 0) { $installed = $true; break }
+      Start-Sleep -Seconds 5
+    }
+    if (-not $installed) { throw "adb install falhou" }
+
+    & $adb logcat -c | Out-Null
+    & $adb shell am start -W -n $activity | Out-Null
     Start-Sleep -Seconds 8
 
-    $crashes = (& $adb logcat -d -s AndroidRuntime:E ReactNativeJS:E) | Select-String -Pattern 'FATAL EXCEPTION|ExceptionInInitializerError|Unable to load script'
-    if ($crashes) {
-      $crashes | Out-String | Write-Host
+    $runtime = (& $adb logcat -d -s AndroidRuntime:E ReactNativeJS:E 2>&1 | Out-String)
+    # Só consideramos crash do nosso app: outros processos do emulador também logam em AndroidRuntime
+    $ownCrash = ($runtime -match 'Process: com\.savanostore\.app') -or
+      ($runtime -match 'Unable to load script') -or
+      ($runtime -match 'ExceptionInInitializerError')
+    if ($ownCrash) {
+      Write-Host (($runtime -split "`n" | Select-Object -Last 40) -join "`n")
       throw "Smoke test detectou crash no boot do APK release"
     }
 
-    $pid = (& $adb shell pidof 'com.savanostore.app')
-    if (-not $pid) { throw "Processo com.savanostore.app não está rodando após o boot" }
-    Write-Host "   ✅ Boot OK (pid=$pid)" -ForegroundColor Green
+    $appPid = ''
+    for ($attempt = 0; $attempt -lt 10; $attempt++) {
+      $candidate = (& $adb shell pidof 'com.savanostore.app' 2>&1 | Out-String).Trim()
+      if ($candidate -match '^\d+$') { $appPid = $candidate; break }
+      Start-Sleep -Seconds 2
+    }
+    if (-not $appPid) {
+      Write-Host (($runtime -split "`n" | Select-Object -Last 40) -join "`n")
+      throw "Processo com.savanostore.app não está rodando após o boot"
+    }
+    Write-Host "   ✅ Boot OK (pid=$appPid)" -ForegroundColor Green
   } finally {
+    $ErrorActionPreference = $prevEap
     if ($startedEmulator) {
       Write-Host "   Encerrando emulador iniciado pelo script..." -ForegroundColor Yellow
       & $adb emu kill | Out-Null
@@ -223,11 +291,12 @@ if ($Publish) {
   Write-Host "6. Publicando release $tag no GitHub..." -ForegroundColor Cyan
   $gh = 'C:\Program Files\GitHub CLI\gh.exe'
   if (-not (Test-Path $gh)) { $gh = 'gh' }
-  & $gh release create $tag $apkDest $manifestPath --repo SAVANOo/savano-store --title "Savano Store $tag" --notes "Release $tag`n`n$($manifest.changelog -join "`n")" --clobber
+  & $gh release create $tag $apkDest $manifestPath --repo SAVANOo/savano-store --title "Savano Store $tag" --notes "Release $tag`n`n$($manifest.changelog -join "`n")"
   if ($LASTEXITCODE -ne 0) {
+    # Release já existe (republicação): atualiza os assets
     & $gh release upload $tag $apkDest $manifestPath --repo SAVANOo/savano-store --clobber
-    if ($LASTEXITCODE -ne 0) { throw "Falha ao publicar assets na release $tag" }
   }
+  if ($LASTEXITCODE -ne 0) { throw "Falha ao publicar assets na release $tag" }
 
   Write-Host "7. Atualizando catalog/catalog.json..." -ForegroundColor Cyan
   node scripts/publish-release.mjs --manifest $manifestPath --release-base-url "https://github.com/SAVANOo/savano-store/releases/download/$tag" --apk $apkDest --signer-sha256 $signerSha256 --catalog catalog/catalog.json
