@@ -45,3 +45,13 @@ node scripts/publish-release.mjs \
 ## Atualizando a própria Savano Store
 
 Ao gerar uma nova versão da Savano Store com `scripts/build-store-release.ps1 -Publish`, o script já atualiza automaticamente o `catalog/catalog.json` **e** o link/versão da landing page (`index.html`) para quem for baixar pela primeira vez via GitHub Pages. Os cards do celular 3D em `index.html` também leem `./catalog/catalog.json` automaticamente; só ajuste `index.html` manualmente se mudar abas ou layout estrutural do app.
+
+### Build no Windows: CMake com Ninja de caminhos longos (Rule 1.3)
+
+O codegen C++ do React Native gera nomes de objeto com o caminho absoluto do projeto espelhado (ex.: `.../node_modules/react-native-safe-area-context/common/cpp/...`). No Windows isso ultrapassa os 260 caracteres e o Ninja empacotado no CMake 3.22.1 (padrão do AGP) falha com:
+
+```text
+ninja: error: Stat(...): Filename longer than 260 characters
+```
+
+O repositório resolve isso pelo config plugin `plugins/withSavanoReleaseConfig.js`, que grava `android.cmakeVersion=3.31.6` em `android/gradle.properties` (o `expo-modules-autolinking` propaga a versão para todos os submódulos). O `scripts/build-store-release.ps1` garante a presença do pacote instalando `cmake;3.31.6` no Android SDK a partir de `https://dl.google.com/android/repository/cmake-3.31.6-windows.zip` quando ele não existe — não é necessário `sdkmanager` manual.

@@ -59,6 +59,10 @@ function withSavanoReleaseConfig(config) {
       }
     };
     ensureProp('android.overridePathCheck', 'true');
+    // Rule 1.3: caminhos profundos de node_modules (codegen C++) estouram o limite
+    // de 260 chars do Ninja empacotado no CMake 3.22.1 do AGP. Usamos um CMake
+    // mais novo (Ninja com suporte a long paths) configurado pelo expo-autolinking.
+    ensureProp('android.cmakeVersion', '3.31.6');
     ensureProp('org.gradle.jvmargs', '-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8');
     return mod;
   });
