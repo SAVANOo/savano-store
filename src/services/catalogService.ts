@@ -32,6 +32,22 @@ function parseAndroidCatalog(data: unknown): StoreCatalog | null {
   };
 }
 
+/**
+ * Catálogo embutido no APK (primeiro boot / cache limpo).
+ *
+ * Ele é o MESMO `catalog/catalog.json` consumido pelo desktop e pela landing
+ * page, então contém apps nativos-only (`platforms` sem `apkUrl`, ex.: Driver
+ * Manager). Sem passar pelo filtro, esses apps apareciam na lista do celular e
+ * não havia como instalar — por isso o fallback embutido usa o mesmo
+ * `parseAndroidCatalog` do catálogo remoto.
+ */
+function parseBundledCatalog(): StoreCatalog {
+  const parsed = parseAndroidCatalog(bundledCatalog);
+  if (parsed) return parsed;
+  const base = bundledCatalog as StoreCatalog;
+  return { ...base, apps: [] };
+}
+
 export async function getSavedCatalogUrl(): Promise<string> {
   const saved = await AsyncStorage.getItem(STORAGE_KEYS.CATALOG_URL);
   return saved?.trim() || DEFAULT_CATALOG_URL;
@@ -70,7 +86,7 @@ export async function loadCachedCatalog(): Promise<{
   }
 
   return {
-    catalog: bundledCatalog as StoreCatalog,
+    catalog: parseBundledCatalog(),
     lastSyncedAt: null,
     source: 'bundled',
   };

@@ -581,3 +581,24 @@ test('mergePlatformArtifactIntoCatalog cria app desktop-only e valida o artefato
     /platform/
   );
 });
+
+test('catálogo embutido no APK também passa pelo filtro Android (apps nativos-only não aparecem no celular)', () => {
+  const catalogPath = path.resolve('catalog/catalog.json');
+  const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+
+  // O Driver Manager é desktop-only (só `platforms.windows`) e não deve existir
+  // para o cliente Android — nem no catálogo remoto, nem no embutido no APK.
+  const androidApps = filterAndroidCatalogApps(catalog.apps);
+  const ids = androidApps.map((app) => app.packageId);
+  assert.equal(ids.includes('com.savano.drivermanager'), false);
+  for (const app of androidApps) {
+    assert.match(app.apkUrl, /^https:\/\//);
+    assert.ok(Number.isInteger(app.versionCode) && app.versionCode > 0);
+  }
+
+  // O fallback embutido precisa usar o mesmo parser do catálogo remoto.
+  const service = fs.readFileSync(path.resolve('src/services/catalogService.ts'), 'utf8');
+  assert.match(service, /function parseBundledCatalog\(\)/);
+  assert.match(service, /catalog: parseBundledCatalog\(\)/);
+  assert.doesNotMatch(service, /catalog: bundledCatalog as StoreCatalog/);
+});
