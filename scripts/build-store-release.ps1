@@ -302,14 +302,28 @@ if ($Publish) {
   node scripts/publish-release.mjs --manifest $manifestPath --release-base-url "https://github.com/SAVANOo/savano-store/releases/download/$tag" --apk $apkDest --signer-sha256 $signerSha256 --catalog catalog/catalog.json
   if ($LASTEXITCODE -ne 0) { throw "Falha ao atualizar o catálogo" }
 
+  $apkPattern = 'https://github\.com/SAVANOo/savano-store/releases/download/v[^"''\s]+\.apk'
+
   $indexPath = Join-Path $projectRoot 'index.html'
   if (Test-Path $indexPath) {
     $html = [System.IO.File]::ReadAllText($indexPath)
-    $html = $html -replace 'https://github\.com/SAVANOo/savano-store/releases/download/v[^"]+\.apk', $apkUrl
-    $html = $html -replace '(<span class="dot"></span>\s*)v[0-9]+\.[0-9]+\.[0-9]+', "`${1}$tag"
+    $html = $html -replace $apkPattern, $apkUrl
     [System.IO.File]::WriteAllText($indexPath, $html, $utf8NoBom)
     Write-Host "✅ index.html atualizado para $tag" -ForegroundColor Green
   }
+
+  # site.js mantém o link do APK do botão principal; sem isso ele fica na versão
+  # antiga (drift silencioso entre catálogo e landing page).
+  $sitePath = Join-Path $projectRoot 'site.js'
+  if (Test-Path $sitePath) {
+    $site = [System.IO.File]::ReadAllText($sitePath)
+    $site = $site -replace $apkPattern, $apkUrl
+    [System.IO.File]::WriteAllText($sitePath, $site, $utf8NoBom)
+    Write-Host "✅ site.js atualizado para $tag" -ForegroundColor Green
+  }
+
+  # A versão exibida na nav pill é a do produto desktop; só atualize se o bump
+  # for da linha desktop (este script cuida da linha Android).
 } else {
   Write-Host "Publicação ignorada. Rode com -Publish para subir a release e o catálogo." -ForegroundColor Yellow
 }

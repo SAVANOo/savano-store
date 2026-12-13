@@ -650,7 +650,7 @@ const PLATFORM_DOWNLOADS = {
   },
   android: {
     label: 'Baixar APK Android',
-    href: 'https://github.com/SAVANOo/savano-store/releases/download/v1.0.2/savano-store-v1.0.2-universal.apk',
+    href: 'https://github.com/SAVANOo/savano-store/releases/download/v1.0.3/savano-store-v1.0.3-universal.apk',
   },
   linux: {
     label: 'Ver opções Linux',

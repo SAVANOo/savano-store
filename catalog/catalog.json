@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "storeName": "Savano Store",
-  "updatedAt": "2026-12-13T13:54:00.714Z",
+  "updatedAt": "2026-12-13T13:58:43.563Z",
   "apps": [
     {
       "packageId": "app.vocabulando",
@@ -102,16 +102,17 @@
       "description": "Instale, atualize e abra aplicativos do ecossistema Savano com verificação SHA-256, pinning de certificado e cache offline.",
       "category": "Utilitários",
       "iconUrl": "https://raw.githubusercontent.com/SAVANOo/savano-store/main/assets/icon.png",
-      "versionName": "1.0.2",
-      "versionCode": 10002,
+      "versionName": "1.0.3",
+      "versionCode": 10003,
       "abi": "universal",
-      "apkUrl": "https://github.com/SAVANOo/savano-store/releases/download/v1.0.2/savano-store-v1.0.2-universal.apk",
-      "sizeBytes": 82634688,
-      "sha256": "209dd4acb1a471c66eb9aa01b858f027f28d8ff7aa08129e314901ec255bec07",
+      "apkUrl": "https://github.com/SAVANOo/savano-store/releases/download/v1.0.3/savano-store-v1.0.3-universal.apk",
+      "sizeBytes": 82635828,
+      "sha256": "91a94a5d7ef34c1d52b4c927928e95789b1c03aaa56b3e990ae1ee9fbdaf0c6f",
       "signerSha256": "6578d7303799063abf3e7f0d316d71554843e9b0722ddfe7847871f25d6103ec",
-      "releasedAt": "2026-12-13T12:56:37Z",
+      "releasedAt": "2026-12-13T13:57:19Z",
       "minSdkVersion": 24,
       "changelog": [
+        "Correção: catálogo embutido no APK passa pelo filtro de plataforma (apps desktop-only não aparecem mais no celular)",
         "Verificação periódica em background (a cada 12h) com notificação local de atualizações disponíveis",
         "Auto-atualização: a própria Savano Store agora aparece no catálogo com pinning de certificado",
         "Dependências alinhadas ao Expo SDK 58.1.3 / React Native 0.88.2 e expo-doctor 20/20"
