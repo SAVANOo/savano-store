@@ -295,7 +295,7 @@ test('detectVisitorOs identifica android, windows e linux e schema aceita apps n
   assert.equal(detectVisitorOs('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'), 'windows');
   assert.equal(detectVisitorOs('Mozilla/5.0 (Linux; Android 15)'), 'android');
   assert.equal(detectVisitorOs('Mozilla/5.0 (X11; Ubuntu; Linux x86_64)'), 'linux');
-  assert.equal(getPrimaryDownload('windows').label, 'Baixar v1.1.2 para Windows (.exe)');
+  assert.equal(getPrimaryDownload('windows').label, 'Baixar v1.1.3 para Windows (.exe)');
   assert.equal(getPrimaryDownload('android').label, 'Baixar APK Android');
   assert.equal(getPrimaryDownload('linux').label, 'Ver opções Linux');
 
@@ -303,7 +303,7 @@ test('detectVisitorOs identifica android, windows e linux e schema aceita apps n
   assert.match(index, /id="storePrimaryDownloadBtn"/);
   assert.match(index, /id="storeDownloadOptions"/);
   assert.match(index, /aria-label="Mostrar outras opções de download"/);
-  assert.match(index, /Windows v1\.1\.2 \(\.exe\)/);
+  assert.match(index, /Windows v1\.1\.3 \(\.exe\)/);
 
   const schema = JSON.parse(fs.readFileSync(path.resolve('catalog/catalog.schema.json'), 'utf8'));
   const appSchema = schema.definitions.CatalogAppEntry;
@@ -639,4 +639,18 @@ test('mergeManifestIntoCatalog preserva a linha desktop ao republicar o APK', ()
   assert.equal(entry.versionCode, 2);
   assert.equal(entry.platforms.windows.executable, 'Vocabulando.exe');
   assert.equal(entry.platforms.windows.sha256, 'f'.repeat(64));
+});
+
+test('versão do desktop em index.html e site.js acompanha tauri.conf.json', () => {
+  const tauri = JSON.parse(fs.readFileSync(path.resolve('apps/desktop/src-tauri/tauri.conf.json'), 'utf8'));
+  const version = tauri.version;
+  const index = fs.readFileSync(path.resolve('index.html'), 'utf8');
+  const site = fs.readFileSync(path.resolve('site.js'), 'utf8');
+
+  // Drift aqui já publicou link de setup de uma versão e rótulo de outra.
+  assert.match(index, new RegExp(`savano-store-desktop-v${version}-windows-x64-setup\\.exe`));
+  assert.match(index, new RegExp(`Windows v${version} \\(\\.exe\\)`));
+  assert.match(index, new RegExp(`Baixar v${version} para Windows`));
+  assert.match(site, new RegExp(`savano-store-desktop-v${version}-windows-x64-setup\\.exe`));
+  assert.match(site, new RegExp(`Baixar v${version} para Windows`));
 });
