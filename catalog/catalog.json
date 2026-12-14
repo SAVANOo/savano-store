@@ -77,7 +77,7 @@
       "tagline": "Gerencie drivers do Windows com inventário, backup e rollback.",
       "description": "Utilitário nativo Windows para inventário PnP, atualização de drivers, backups e rollback. Operações privilegiadas solicitam elevação do Windows.",
       "category": "Utilitários",
-      "iconUrl": "https://raw.githubusercontent.com/SAVANOo/driver-manager/main/src/DriverManager.Desktop/Assets/app.ico",
+      "iconUrl": "https://raw.githubusercontent.com/SAVANOo/driver-manager/main/src/DriverManager.Desktop/Assets/app.png",
       "versionName": "1.1.0",
       "releasedAt": "2026-12-14T16:56:00Z",
       "changelog": [
