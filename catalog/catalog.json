@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "storeName": "Savano Store",
-  "updatedAt": "2026-12-13T13:58:43.563Z",
+  "updatedAt": "2026-12-14T11:38:21.023Z",
   "apps": [
     {
       "packageId": "app.vocabulando",
@@ -32,19 +32,21 @@
       "description": "Player e catálogo pessoal com streaming local e addons Stremio, download sequencial por bandas em torrents, recuperação de peer, seek estável e suporte a Dual-Audio.",
       "category": "Entretenimento",
       "iconUrl": "https://raw.githubusercontent.com/SAVANOo/savano-cine/main/public/icon-512.png",
-      "versionName": "2.5.0",
-      "versionCode": 20500,
+      "versionName": "2.5.1",
+      "versionCode": 20501,
       "abi": "arm64-v8a",
-      "apkUrl": "https://github.com/SAVANOo/savano-cine/releases/download/v2.5.0/savano-cine-v2.5.0-arm64-v8a.apk",
-      "sizeBytes": 3515606,
-      "sha256": "2f3979cb275323d4b24a94ead04ca323c89df36ea5532fb984894be76ca3c56a",
+      "apkUrl": "https://github.com/SAVANOo/savano-cine/releases/download/v2.5.1/savano-cine-v2.5.1-arm64-v8a.apk",
+      "sizeBytes": 3541214,
+      "sha256": "8c96dcdc4a7f816743ea20ed48572e5e5ee5ba7e4260be2dac8a461919a134db",
       "signerSha256": "c29d29511ed09c98f69c6a7d9fd668a3e42b9768160250242cd9eafafaeaebbb",
-      "releasedAt": "2026-12-13T04:12:20Z",
+      "releasedAt": "2026-12-14T11:38:01Z",
       "minSdkVersion": 24,
       "changelog": [
-        "Escolha qualquer pasta do celular (cartao SD/Downloads): videos e legendas .srt/.vtt vizinhas, com legenda PT-BR ja selecionada",
-        "Player nativo Media3/ExoPlayer no menu Opcoes para MKV/HEVC/AC3, com progresso salvo automaticamente",
-        "Mantidos: modo local (MediaStore), addons de referencia com roteiro, nota por episodio, acessibilidade WCAG 2.2 AA e reacoes no Assistir Junto"
+        "Ciclo 7 sem PC: modo local endurecido (127.0.0.1 + token), perfis com senha real (PBKDF2) e progresso no aparelho",
+        "Roteiro de 6 passos com checkpoints, chaves TMDB/OpenSubtitles in-app e Diagnostico com exportacao",
+        "Home com hero online quando nao ha acervo local, badge Sem fonte e cache de capas em disco",
+        "Passo Tunel e PIN: explica o CINE_ACCESS_PIN e permite definir/desativar com confirmacao de risco",
+        "Streams HTTP/HLS e legendas via proxy local, porta 4174-4178 propagada ao player nativo e CI Android"
       ]
     },
     {
