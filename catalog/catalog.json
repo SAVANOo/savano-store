@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "storeName": "Savano Store",
-  "updatedAt": "2026-12-14T11:38:21.023Z",
+  "updatedAt": "2026-12-14T17:01:00.286Z",
   "apps": [
     {
       "packageId": "app.vocabulando",
@@ -78,22 +78,22 @@
       "description": "Utilitário nativo Windows para inventário PnP, atualização de drivers, backups e rollback. Operações privilegiadas solicitam elevação do Windows.",
       "category": "Utilitários",
       "iconUrl": "https://raw.githubusercontent.com/SAVANOo/driver-manager/main/src/DriverManager.Desktop/Assets/app.ico",
-      "versionName": "1.0.0",
-      "releasedAt": "2026-12-11T20:13:59Z",
+      "versionName": "1.1.0",
+      "releasedAt": "2026-12-14T16:56:00Z",
       "changelog": [
-        "Primeira versão Windows x64 com interface desktop e CLI.",
-        "Inventário de hardware, busca de atualizações e runtimes de jogos.",
-        "Backup, restauração e rollback com validação Authenticode."
+        "App desktop em MVVM com tema \"Seguir o sistema\", alto contraste, splash, skeletons e tray icon.",
+        "Elevação por operação (UAC só na escrita), downloader/extractor endurecidos e SQLite com WAL + migrações.",
+        "Fontes Geist embarcadas, CLI com doctor/privacy/--timings, exportação CSV/JSON, instalador e pacote portátil."
       ],
       "platforms": {
         "windows": {
-          "url": "https://github.com/SAVANOo/driver-manager/releases/download/v1.0.0/driver-manager-v1.0.0-win-x64.zip",
-          "sha256": "9251aa0d5e571ee534b782594d1cf1234b56630dd39ead94cb8262e94de9a393",
-          "sizeBytes": 64579157,
+          "url": "https://github.com/SAVANOo/driver-manager/releases/download/v1.1.0/driver-manager-v1.1.0-win-x64.zip",
+          "sha256": "295d20eb47c539c314f092fa2793a2126f0bc387d21e704306cd3668014f17c8",
+          "sizeBytes": 112095888,
           "format": "zip",
           "executable": "DriverManager.exe",
-          "versionName": "1.0.0",
-          "releasedAt": "2026-12-11T20:13:59Z"
+          "versionName": "1.1.0",
+          "releasedAt": "2026-12-14T16:56:00Z"
         }
       }
     },
